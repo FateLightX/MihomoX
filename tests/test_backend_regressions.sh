@@ -34,6 +34,9 @@ if grep -q 'route flush table' "$INIT_SCRIPT"; then
 fi
 
 grep -q '^validate_final_profile() {' "$INIT_SCRIPT"
+# A kernel without CONFIG_MPTCP would fail the listener, so the generator drops the
+# option; the drop must be visible in app.log instead of silently changing behaviour.
+grep -q 'Inbound MPTCP requested but kernel MPTCP is unavailable; option ignored.' "$INIT_SCRIPT"
 grep -q '^warn_legacy_profile() {' "$INIT_SCRIPT"
 grep -q 'RUN_PROFILE_PATH="$TEMP_DIR/config.yaml"' "$INCLUDE_SCRIPT"
 grep -q 'CACHE_DB_PATH="$TEMP_DIR/cache.db"' "$INCLUDE_SCRIPT"

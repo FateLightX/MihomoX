@@ -1314,21 +1314,6 @@ msgstr "Не поддерживается"
 msgid "Disabled"
 msgstr "Отключено"
 
-msgid "TUN DNS Mode"
-msgstr "Режим DNS TUN"
-
-msgid "Empty follows the core default. Hijack also captures DNS sent to other interfaces."
-msgstr "Пустое значение использует настройку ядра по умолчанию; режим Hijack также перехватывает DNS, отправляемый через другие интерфейсы."
-
-msgid "Automatic (core default)"
-msgstr "Автоматически (по умолчанию ядра)"
-
-msgid "Native"
-msgstr "Собственный"
-
-msgid "Hijack"
-msgstr "Перехват"
-
 msgid "Enabled"
 msgstr "Включено"
 
@@ -1385,3 +1370,127 @@ msgstr "Не сопоставлять реальные IP-адреса, возв
 
 msgid "Read failed"
 msgstr "Ошибка чтения"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Inbound TFO"
+msgstr "Входящий TFO"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "TCP Fast Open for inbound listeners. Needs kernel support."
+msgstr "TCP Fast Open для входящих подключений; требуется поддержка ядра."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "CORS Allow Origins"
+msgstr "Разрешённые источники CORS"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Browser origins allowed to call the API; leave empty for the core default (all)."
+msgstr "Источники браузера, которым разрешено обращаться к API; пусто — значение ядра по умолчанию (все)."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "CORS Allow Private Network"
+msgstr "CORS для частной сети"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "API Client Auth Type"
+msgstr "Тип проверки клиента API"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Request"
+msgstr "Запрос"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Require Any"
+msgstr "Требовать любой"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Verify If Given"
+msgstr "Проверять при наличии"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Require And Verify"
+msgstr "Требовать и проверять"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Require a client certificate for the TLS API listener."
+msgstr "Требовать клиентский сертификат для TLS-API."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "API Client Auth Cert"
+msgstr "Сертификат клиента API"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "CA certificate used to verify client certificates."
+msgstr "CA-сертификат для проверки клиентских сертификатов."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Skip Auth Prefixes"
+msgstr "Префиксы без авторизации"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Source prefixes that bypass HTTP/SOCKS authentication."
+msgstr "Исходные префиксы, обходящие авторизацию HTTP/SOCKS."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Congestion Controller"
+msgstr "Алгоритм контроля перегрузки"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Only effective with the Mips stack."
+msgstr "Действует только для стека Mips."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "UDP Timeout"
+msgstr "Таймаут UDP"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "ICMP Timeout"
+msgstr "Таймаут ICMP"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Endpoint Independent NAT"
+msgstr "NAT без привязки к endpoint"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Keeps NAT mapping stable for game consoles."
+msgstr "Стабильное NAT-сопоставление для игровых консолей."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Normal"
+msgstr "Обычный"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Inbound MPTCP"
+msgstr "Входящий MPTCP"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Multipath TCP for inbound listeners. Requires kernel MPTCP support; ignored when the kernel lacks it."
+msgstr "Multipath TCP для входящих подключений; требуется поддержка MPTCP в ядре, иначе параметр игнорируется."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Dialer IP4P Convert"
+msgstr "Преобразование IP4P при дозвоне"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Converts IP4P addresses back to IPv4 before dialing (IPv6-only/NAT64 networks)."
+msgstr "Преобразует адреса IP4P обратно в IPv4 перед соединением (сети только IPv6/NAT64)."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Listen Routing Mark"
+msgstr "Маршрутная метка слушателя"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "fwmark applied to the DNS listener socket (Linux)."
+msgstr "fwmark для сокета DNS-слушателя (Linux)."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "GeoSite Matcher"
+msgstr "Сопоставитель GeoSite"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Succinct"
+msgstr "Краткий режим"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Succinct uses less memory; MPH matches faster but uses more."
+msgstr "Краткий режим экономит память; MPH сопоставляет быстрее, но требует больше памяти."

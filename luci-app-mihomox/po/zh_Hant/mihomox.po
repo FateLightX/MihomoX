@@ -1368,21 +1368,6 @@ msgstr "不支援"
 msgid "Disabled"
 msgstr "已關閉"
 
-msgid "TUN DNS Mode"
-msgstr "TUN DNS 模式"
-
-msgid "Empty follows the core default. Hijack also captures DNS sent to other interfaces."
-msgstr "留空時沿用核心預設行為；劫持模式還會接管送往其他網卡的 DNS。"
-
-msgid "Automatic (core default)"
-msgstr "自動（核心預設）"
-
-msgid "Native"
-msgstr "原生"
-
-msgid "Hijack"
-msgstr "劫持"
-
 msgid "Enabled"
 msgstr "已開啟"
 
@@ -1439,3 +1424,127 @@ msgstr "過濾後傳回真實 IP 時，不將其反向對應為網域名稱。"
 
 msgid "Read failed"
 msgstr "讀取失敗"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Inbound TFO"
+msgstr "入站 TFO"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "TCP Fast Open for inbound listeners. Needs kernel support."
+msgstr "入站監聽啟用 TCP Fast Open，需要核心支援。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "CORS Allow Origins"
+msgstr "CORS 允許來源"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Browser origins allowed to call the API; leave empty for the core default (all)."
+msgstr "允許呼叫 API 的瀏覽器來源；留空使用核心預設值（全部）。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "CORS Allow Private Network"
+msgstr "CORS 允許私有網路"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "API Client Auth Type"
+msgstr "API 用戶端認證類型"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Request"
+msgstr "請求"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Require Any"
+msgstr "要求任意憑證"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Verify If Given"
+msgstr "提供則驗證"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Require And Verify"
+msgstr "要求並驗證"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Require a client certificate for the TLS API listener."
+msgstr "TLS API 監聽要求用戶端憑證。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "API Client Auth Cert"
+msgstr "API 用戶端認證憑證"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "CA certificate used to verify client certificates."
+msgstr "用於驗證用戶端憑證的 CA 憑證。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Skip Auth Prefixes"
+msgstr "跳過認證的位址段"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Source prefixes that bypass HTTP/SOCKS authentication."
+msgstr "跳過 HTTP/SOCKS 認證的來源網段。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Congestion Controller"
+msgstr "壅塞控制演算法"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Only effective with the Mips stack."
+msgstr "僅 Mips 堆疊生效。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "UDP Timeout"
+msgstr "UDP 逾時"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "ICMP Timeout"
+msgstr "ICMP 逾時"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Endpoint Independent NAT"
+msgstr "端點無關 NAT"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Keeps NAT mapping stable for game consoles."
+msgstr "讓遊戲機的 NAT 對應保持穩定。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Normal"
+msgstr "一般模式"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Inbound MPTCP"
+msgstr "入站 MPTCP"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Multipath TCP for inbound listeners. Requires kernel MPTCP support; ignored when the kernel lacks it."
+msgstr "入站監聽啟用多路徑 TCP，需要核心支援 MPTCP；核心不支援時自動忽略。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Dialer IP4P Convert"
+msgstr "撥號 IP4P 轉換"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Converts IP4P addresses back to IPv4 before dialing (IPv6-only/NAT64 networks)."
+msgstr "撥號前把 IP4P 位址還原為 IPv4（僅 IPv6/NAT64 網路需要）。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Listen Routing Mark"
+msgstr "監聽路由標記"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "fwmark applied to the DNS listener socket (Linux)."
+msgstr "套用到 DNS 監聽 socket 的 fwmark（僅 Linux）。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "GeoSite Matcher"
+msgstr "GeoSite 比對器"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Succinct"
+msgstr "精簡模式"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Succinct uses less memory; MPH matches faster but uses more."
+msgstr "精簡模式更省記憶體；MPH 比對更快但更耗記憶體。"

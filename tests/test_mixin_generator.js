@@ -21,7 +21,19 @@ const expectedMappings = [
     "config['dns']['fallback-lazy-query'] = uci_bool(uci.get('mihomox', 'mixin', 'dns_fallback_lazy_query'));",
     "const fake_ip_disable_mapping = uci.get('mihomox', 'mixin', 'fake_ip_disable_mapping');",
     "config['dns']['fake-ip-disable-mapping'] = fake_ip_disable_mapping == '1';",
-    "config['tun']['dns-mode'] = tun_dns_mode;",
+    "config['inbound-tfo'] = uci_bool(uci.get('mihomox', 'mixin', 'inbound_tfo'));",
+    "config['dns']['listen-routing-mark'] = uci_int(uci.get('mihomox', 'mixin', 'dns_listen_routing_mark'));",
+    "config['experimental']['dialer-ip4p-convert'] = uci_bool(uci.get('mihomox', 'mixin', 'dialer_ip4p_convert'));",
+    "config['geosite-matcher'] = uci.get('mihomox', 'mixin', 'geosite_matcher');",
+    "config['tun']['congestion-controller'] = uci.get('mihomox', 'mixin', 'tun_congestion_controller');",
+    "config['tun']['udp-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'tun_udp_timeout'));",
+    "config['tun']['icmp-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'tun_icmp_timeout'));",
+    "config['tun']['endpoint-independent-nat'] = uci_bool(uci.get('mihomox', 'mixin', 'tun_endpoint_independent_nat'));",
+    "config['skip-auth-prefixes'] = uci_array(uci.get('mihomox', 'mixin', 'skip_auth_prefixes'));",
+    "config['tls']['client-auth-type'] = uci.get('mihomox', 'mixin', 'api_client_auth_type');",
+    "config['tls']['client-auth-cert'] = uci.get('mihomox', 'mixin', 'api_client_auth_cert');",
+    "'allow-origins': uci_array(uci.get('mihomox', 'mixin', 'api_cors_allow_origins')),",
+    "'allow-private-network': uci_bool(uci.get('mihomox', 'mixin', 'api_cors_allow_private_network')),",
     "config['sniffer']['skip-src-address'] = uci_array(uci.get('mihomox', 'mixin', 'sniffer_skip_src_addresses'));",
     "config['sniffer']['skip-dst-address'] = uci_array(uci.get('mihomox', 'mixin', 'sniffer_skip_dst_addresses'));",
     "'size-limit': section.file_size_limit,",
@@ -34,6 +46,12 @@ for (const mapping of expectedMappings) {
 }
 
 assert.ok(!source.includes("['port'] = uci_array(section.port)"), 'sniffer must not emit the obsolete port key');
+assert.ok(!source.includes('tun_dns_mode'), 'TUN dns-mode must not be emitted: it is inert on OpenWrt');
+assert.ok(
+    source.includes("access('/proc/sys/net/mptcp/enabled', 'r')") &&
+        source.includes("substr(mptcp_state, 0, 1) == '1'"),
+    'inbound-mptcp must be gated on an enabled MPTCP sysctl'
+);
 assert.ok(!/\bsize_limit\s*:/.test(source), 'rule providers must not emit size_limit');
 assert.ok(
     source.indexOf("const fake_ip_disable_mapping =") < source.indexOf("config['dns']['fake-ip-disable-mapping']"),

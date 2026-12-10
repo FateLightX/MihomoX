@@ -99,8 +99,14 @@ Mihomo 兼容审计优先读取官方源码：
   `mixin.js` 的 `tun_stack` 选项和 `tests/test_luci_mixin.js` 的栈断言。
 - TUN 出厂默认栈跟随上游：Alpha `63bd52ec`/`88dcbf7f` 把核心默认从 `gvisor` 改为 `mips`，
   `mihomox.conf` 的 `tun_stack` 同步改为 `mips`（`tests/test_default_settings.sh` 有断言）。
-- TUN `dns-mode` 的 UCI 包装为 `tun_dns_mode`，只允许 `disabled`/`native`/`hijack`；
-  默认留空表示沿用内核对 `auto-route` 等条件的旧行为，不能擅自写成 `hijack`。
+- TUN `dns-mode` 不再暴露：sing-tun 只在 systemd-resolved（OpenWrt 没有）或
+  `auto-redirect` 的 `hijack` 规则里使用它，而 MihomoX 强制关闭 `auto-route`/`auto-redirect`
+  并由 `hijack.ut` 自己的 nft 链做 DNS 劫持。UCI 里残留的 `tun_dns_mode` 不再生成配置。
+- TUN 新增 `congestion-controller`（仅 mips 栈）、`udp-timeout`、`icmp-timeout`、
+  `endpoint-independent-nat`；`mihomo -t` 已在 Alpha `8fd7667` 上验证。
+- 其余 Alpha 选项：`inbound-mptcp` 必须先在生成阶段检查
+  `/proc/sys/net/mptcp/enabled` 存在且为 `1`，否则无 `CONFIG_MPTCP` 的内核会让监听启动失败；
+  `geosite-matcher`、`dns.listen-routing-mark`、`experimental.dialer-ip4p-convert` 直接映射。
 - 最终配置合并后、`mihomo -t` 前会移除引用不存在 `rule-provider` 的
   Fake-IP `RULE-SET`/`rule-set` 条目；有效 provider 原样保留。回归测试为
   `tests/test_fakeip_prune.sh`。

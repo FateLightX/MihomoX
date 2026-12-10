@@ -4,6 +4,7 @@
 
 import { cursor } from 'uci';
 import { connect } from 'ubus';
+import { access, readfile } from 'fs';
 import { uci_bool, uci_int, uci_array, trim_all } from '/etc/mihomox/ucode/include.uc';
 
 const uci = cursor();
@@ -25,6 +26,18 @@ config['tcp-concurrent'] = uci_bool(uci.get('mihomox', 'mixin', 'tcp_concurrent'
 config['disable-keep-alive'] = uci_bool(uci.get('mihomox', 'mixin', 'disable_tcp_keep_alive'));
 config['keep-alive-idle'] = uci_int(uci.get('mihomox', 'mixin', 'tcp_keep_alive_idle'));
 config['keep-alive-interval'] = uci_int(uci.get('mihomox', 'mixin', 'tcp_keep_alive_interval'));
+config['inbound-tfo'] = uci_bool(uci.get('mihomox', 'mixin', 'inbound_tfo'));
+// socket(IPPROTO_MPTCP) fails when CONFIG_MPTCP is missing or the sysctl is 0,
+// so only emit the option when the kernel actually has MPTCP enabled.
+const inbound_mptcp = uci_bool(uci.get('mihomox', 'mixin', 'inbound_mptcp'));
+let mptcp_ready = false;
+if (access('/proc/sys/net/mptcp/enabled', 'r')) {
+	const mptcp_state = readfile('/proc/sys/net/mptcp/enabled');
+	mptcp_ready = mptcp_state != null && substr(mptcp_state, 0, 1) == '1';
+}
+if (inbound_mptcp == true && mptcp_ready) {
+	config['inbound-mptcp'] = true;
+}
 
 config['external-ui'] = uci.get('mihomox', 'mixin', 'ui_path');
 config['external-ui-name'] = uci.get('mihomox', 'mixin', 'ui_name');
@@ -35,7 +48,13 @@ config['tls'] = {};
 config['tls']['certificate'] = uci.get('mihomox', 'mixin', 'api_tls_cert');
 config['tls']['private-key'] = uci.get('mihomox', 'mixin', 'api_tls_key');
 config['tls']['ech-key'] = uci.get('mihomox', 'mixin', 'api_tls_ech_key');
+config['tls']['client-auth-type'] = uci.get('mihomox', 'mixin', 'api_client_auth_type');
+config['tls']['client-auth-cert'] = uci.get('mihomox', 'mixin', 'api_client_auth_cert');
 config['secret'] = uci.get('mihomox', 'mixin', 'api_secret');
+config['external-controller-cors'] = {
+	'allow-origins': uci_array(uci.get('mihomox', 'mixin', 'api_cors_allow_origins')),
+	'allow-private-network': uci_bool(uci.get('mihomox', 'mixin', 'api_cors_allow_private_network')),
+};
 
 config['allow-lan'] = uci_bool(uci.get('mihomox', 'mixin', 'allow_lan'));
 config['bind-address'] = uci.get('mihomox', 'mixin', 'bind_address');
@@ -56,18 +75,22 @@ if (uci_bool(uci.get('mihomox', 'mixin', 'authentication'))) {
 		push(config['authentication'], `${section.username}:${section.password}`);
 	});
 }
+config['skip-auth-prefixes'] = uci_array(uci.get('mihomox', 'mixin', 'skip_auth_prefixes'));
 
 config['tun'] = {};
 config['tun']['enable'] = uci_bool(uci.get('mihomox', 'mixin', 'tun_enabled'));
 config['tun']['device'] = uci.get('mihomox', 'mixin', 'tun_device');
 config['tun']['stack'] = uci.get('mihomox', 'mixin', 'tun_stack');
-const tun_dns_mode = uci.get('mihomox', 'mixin', 'tun_dns_mode');
-if (tun_dns_mode == 'disabled' || tun_dns_mode == 'native' || tun_dns_mode == 'hijack') {
-	config['tun']['dns-mode'] = tun_dns_mode;
-}
+config['tun']['congestion-controller'] = uci.get('mihomox', 'mixin', 'tun_congestion_controller');
+// dns-mode is desktop-only: sing-tun only applies it through systemd-resolved
+// (absent on OpenWrt) and through auto-redirect DNS hijack rules, which MihomoX
+// disables because its own nftables chain does the hijack.
 config['tun']['mtu'] = uci_int(uci.get('mihomox', 'mixin', 'tun_mtu'));
 config['tun']['gso'] = uci_bool(uci.get('mihomox', 'mixin', 'tun_gso'));
 config['tun']['gso-max-size'] = uci_int(uci.get('mihomox', 'mixin', 'tun_gso_max_size'));
+config['tun']['udp-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'tun_udp_timeout'));
+config['tun']['icmp-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'tun_icmp_timeout'));
+config['tun']['endpoint-independent-nat'] = uci_bool(uci.get('mihomox', 'mixin', 'tun_endpoint_independent_nat'));
 if (uci_bool(uci.get('mihomox', 'mixin', 'tun_dns_hijack'))) {
 	config['tun']['dns-hijack'] = uci_array(uci.get('mihomox', 'mixin', 'tun_dns_hijacks'));
 }
@@ -77,6 +100,7 @@ config['dns']['enable'] = uci_bool(uci.get('mihomox', 'mixin', 'dns_enabled'));
 config['dns']['cache-algorithm'] = uci.get('mihomox', 'mixin', 'dns_cache_algorithm');
 config['dns']['cache-max-size'] = uci_int(uci.get('mihomox', 'mixin', 'dns_cache_max_size'));
 config['dns']['listen'] = uci.get('mihomox', 'mixin', 'dns_listen');
+config['dns']['listen-routing-mark'] = uci_int(uci.get('mihomox', 'mixin', 'dns_listen_routing_mark'));
 config['dns']['ipv6'] = uci_bool(uci.get('mihomox', 'mixin', 'dns_ipv6'));
 config['dns']['ipv6-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'dns_ipv6_timeout'));
 config['dns']['fallback-lazy-query'] = uci_bool(uci.get('mihomox', 'mixin', 'dns_fallback_lazy_query'));
@@ -174,6 +198,7 @@ config['profile']['store-fake-ip'] = uci_bool(uci.get('mihomox', 'mixin', 'fake_
 // The core rewrites QUIC_GO_DISABLE_ECN from its own default on every start, so the
 // procd environment variable alone cannot re-enable ECN; emit the config fields too.
 config['experimental'] = {};
+config['experimental']['dialer-ip4p-convert'] = uci_bool(uci.get('mihomox', 'mixin', 'dialer_ip4p_convert'));
 config['experimental']['quic-go-disable-gso'] = uci_bool(uci.get('mihomox', 'procd', 'env_disable_quic_go_gso'));
 config['experimental']['quic-go-disable-ecn'] = uci_bool(uci.get('mihomox', 'procd', 'env_disable_quic_go_ecn'));
 
@@ -217,6 +242,7 @@ if (uci_bool(uci.get('mihomox', 'mixin', 'rule'))) {
 const geoip_format = uci.get('mihomox', 'mixin', 'geoip_format');
 config['geodata-mode'] = geoip_format == null ? null : geoip_format == 'dat';
 config['geodata-loader'] = uci.get('mihomox', 'mixin', 'geodata_loader');
+config['geosite-matcher'] = uci.get('mihomox', 'mixin', 'geosite_matcher');
 config['geox-url'] = {};
 config['geox-url']['geosite'] = uci.get('mihomox', 'mixin', 'geosite_url');
 config['geox-url']['mmdb'] = uci.get('mihomox', 'mixin', 'geoip_mmdb_url');

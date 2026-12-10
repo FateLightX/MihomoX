@@ -345,6 +345,10 @@ prepare_service() {
 			log "App" "Exit."
 			return 1
 		fi
+		if [ "$(uci -q get mihomox.mixin.inbound_mptcp)" = 1 ] &&
+			{ [ ! -r /proc/sys/net/mptcp/enabled ] || [ "$(cat /proc/sys/net/mptcp/enabled 2>/dev/null)" != 1 ]; }; then
+			log "Mixin" "Inbound MPTCP requested but kernel MPTCP is unavailable; option ignored."
+		fi
 		yq -M -p yaml -o yaml eval-all '... comments="" | . as $item ireduce ({}; . * $item ) | .proxies = .mihomox-proxies + .proxies | del(.mihomox-proxies) | .proxy-groups = .mihomox-proxy-groups + .proxy-groups | del(.mihomox-proxy-groups) | .rules = .mihomox-rules + .rules | del(.mihomox-rules) | explode(.)' "$@" "$generated_mixin" > "$merged_profile" || {
 			log "Mixin" "Unable to merge runtime profile."
 			log "App" "Exit."

@@ -294,6 +294,27 @@ return view.extend({
         o.placeholder = _('Unmodified');
         o.description = _('Seconds.');
 
+        o = s.taboption('general', form.ListValue, 'inbound_tfo', _('Inbound TFO'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
+        o.description = _('TCP Fast Open for inbound listeners. Needs kernel support.');
+
+        o = s.taboption('general', form.ListValue, 'inbound_mptcp', _('Inbound MPTCP'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
+        o.description = _('Multipath TCP for inbound listeners. Requires kernel MPTCP support; ignored when the kernel lacks it.');
+
+        o = s.taboption('general', form.ListValue, 'dialer_ip4p_convert', _('Dialer IP4P Convert'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
+        o.description = _('Converts IP4P addresses back to IPv4 before dialing (IPv6-only/NAT64 networks).');
+
         s.tab('external_control', _('External Control Config'));
 
         o = s.taboption('external_control', form.Value, 'ui_path', _('UI Path'));
@@ -349,9 +370,33 @@ return view.extend({
         o.datatype = 'file';
         o.validate = validateTLSBundle;
 
+        o = s.taboption('external_control', form.ListValue, 'api_client_auth_type', _('API Client Auth Type'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('request', _('Request'));
+        o.value('require-any', _('Require Any'));
+        o.value('verify-if-given', _('Verify If Given'));
+        o.value('require-and-verify', _('Require And Verify'));
+        o.description = _('Require a client certificate for the TLS API listener.');
+
+        o = s.taboption('external_control', form.Value, 'api_client_auth_cert', _('API Client Auth Cert'));
+        o.placeholder = _('Unmodified');
+        o.datatype = 'file';
+        o.description = _('CA certificate used to verify client certificates.');
+
         o = s.taboption('external_control', form.Value, 'api_secret', _('API Secret'));
         o.password = true;
         o.placeholder = _('Unmodified');
+
+        o = s.taboption('external_control', form.DynamicList, 'api_cors_allow_origins', _('CORS Allow Origins'));
+        o.placeholder = '*';
+        o.description = _('Browser origins allowed to call the API; leave empty for the core default (all).');
+
+        o = s.taboption('external_control', form.ListValue, 'api_cors_allow_private_network', _('CORS Allow Private Network'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
 
         o = s.taboption('external_control', form.ListValue, 'selection_cache', _('Save Proxy Selection'));
         o.optional = true;
@@ -428,6 +473,10 @@ return view.extend({
         so.password = true;
         so.rmempty = false;
 
+        o = s.taboption('inbound', form.DynamicList, 'skip_auth_prefixes', _('Skip Auth Prefixes'));
+        o.datatype = 'cidr';
+        o.description = _('Source prefixes that bypass HTTP/SOCKS authentication.');
+
         s.tab('tun', _('TUN Config'));
 
         o = s.taboption('tun', form.ListValue, 'tun_enabled', _('Enable'));
@@ -449,15 +498,14 @@ return view.extend({
         // on memory-constrained routers, no with_gvisor build tag required.
         o.value('mips', 'Mips');
 
-        o = s.taboption('tun', form.ListValue, 'tun_dns_mode', _('TUN DNS Mode'));
+        o = s.taboption('tun', form.ListValue, 'tun_congestion_controller', _('Congestion Controller'));
         o.optional = true;
-        o.rmempty = false;
-        o.default = '';
-        o.description = _('Empty follows the core default. Hijack also captures DNS sent to other interfaces.');
-        o.value('', _('Automatic (core default)'));
-        o.value('disabled', _('Disabled'));
-        o.value('native', _('Native'));
-        o.value('hijack', _('Hijack'));
+        o.placeholder = _('Unmodified');
+        o.value('cubic');
+        o.value('reno');
+        o.value('bbr');
+        o.value('bbr3');
+        o.description = _('Only effective with the Mips stack.');
 
         o = s.taboption('tun', form.Value, 'tun_mtu', _('MTU'));
         o.datatype = 'uinteger';
@@ -472,6 +520,23 @@ return view.extend({
         o = s.taboption('tun', form.Value, 'tun_gso_max_size', _('GSO Max Size'));
         o.datatype = 'uinteger';
         o.placeholder = _('Unmodified');
+
+        o = s.taboption('tun', form.Value, 'tun_udp_timeout', _('UDP Timeout'));
+        o.datatype = 'uinteger';
+        o.placeholder = _('Unmodified');
+        o.description = _('Seconds.');
+
+        o = s.taboption('tun', form.Value, 'tun_icmp_timeout', _('ICMP Timeout'));
+        o.datatype = 'uinteger';
+        o.placeholder = _('Unmodified');
+        o.description = _('Seconds.');
+
+        o = s.taboption('tun', form.ListValue, 'tun_endpoint_independent_nat', _('Endpoint Independent NAT'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
+        o.description = _('Keeps NAT mapping stable for game consoles.');
 
         o = s.taboption('tun', form.Flag, 'tun_dns_hijack', _('Overwrite DNS Hijack'));
         o.rmempty = false;
@@ -519,6 +584,11 @@ return view.extend({
         o.datatype = 'ipaddrport(1)';
         o.placeholder = _('Unmodified');
 
+        o = s.taboption('dns', form.Value, 'dns_listen_routing_mark', _('Listen Routing Mark'));
+        o.datatype = 'uinteger';
+        o.placeholder = _('Unmodified');
+        o.description = _('fwmark applied to the DNS listener socket (Linux).');
+
         o = s.taboption('dns', form.ListValue, 'dns_ipv6', 'IPv6');
         o.optional = true;
         o.placeholder = _('Unmodified');
@@ -528,6 +598,7 @@ return view.extend({
         o = s.taboption('dns', form.ListValue, 'dns_mode', _('DNS Mode'));
         o.optional = true;
         o.placeholder = _('Unmodified');
+        o.value('normal', _('Normal'));
         o.value('redir-host', 'Redir-Host');
         o.value('fake-ip', 'Fake-IP');
 
@@ -932,6 +1003,13 @@ return view.extend({
         o.placeholder = _('Unmodified');
         o.value('standard', _('Standard Loader'));
         o.value('memconservative', _('Memory Conservative Loader'));
+
+        o = s.taboption('geox', form.ListValue, 'geosite_matcher', _('GeoSite Matcher'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('succinct', _('Succinct'));
+        o.value('mph', 'MPH');
+        o.description = _('Succinct uses less memory; MPH matches faster but uses more.');
 
         o = s.taboption('geox', form.Value, 'geosite_url', _('GeoSite Url'));
         o.placeholder = _('Unmodified');

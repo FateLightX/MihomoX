@@ -92,9 +92,38 @@ for (const stack of ['system', 'gvisor', 'mixed', 'mips']) {
         `TUN stack option is missing: ${stack}`
     );
 }
+// dns-mode only has an effect through systemd-resolved or auto-redirect, neither
+// of which is used here, so the option is intentionally not offered.
+assert.ok(!source.includes("'tun_dns_mode'"), 'TUN DNS mode must not be exposed: it is inert on OpenWrt');
+
+// Tun options added after the Alpha congestion-controller/udp-timeout work.
 assert.ok(
-    /'tun_dns_mode'[\s\S]{0,700}o\.value\('disabled'[\s\S]{0,300}o\.value\('native'[\s\S]{0,300}o\.value\('hijack'/.test(source),
-    'TUN DNS mode must expose disabled, native and hijack'
+    /'tun_congestion_controller'[\s\S]{0,420}o\.value\('bbr3'/.test(source),
+    'TUN congestion controller must expose bbr3'
+);
+for (const key of ['tun_udp_timeout', 'tun_icmp_timeout', 'tun_endpoint_independent_nat']) {
+    assert.ok(source.includes(`'${key}'`), `missing TUN option: ${key}`);
+}
+assert.ok(source.includes("'inbound_tfo'"), 'missing inbound-tfo option');
+assert.ok(source.includes("'inbound_mptcp'"), 'missing inbound-mptcp option');
+assert.ok(
+    /'geosite_matcher'[\s\S]{0,360}o\.value\('mph'/.test(source),
+    'missing geosite-matcher option'
+);
+assert.ok(source.includes("'dns_listen_routing_mark'"), 'missing dns listen-routing-mark option');
+assert.ok(source.includes("'dialer_ip4p_convert'"), 'missing dialer-ip4p-convert option');
+assert.ok(source.includes("'skip_auth_prefixes'"), 'missing skip-auth-prefixes option');
+assert.ok(
+    /'api_cors_allow_origins'[\s\S]{0,420}'api_cors_allow_private_network'/.test(source),
+    'missing external-controller-cors options'
+);
+assert.ok(
+    /'api_client_auth_type'[\s\S]{0,520}o\.value\('require-and-verify'/.test(source),
+    'missing api client auth options'
+);
+assert.ok(
+    /'dns_mode'[\s\S]{0,240}o\.value\('normal'/.test(source),
+    'DNS mode must expose normal alongside redir-host and fake-ip'
 );
 
 console.log('LuCI mixin tests passed');

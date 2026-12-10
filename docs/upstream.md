@@ -9,7 +9,7 @@ MihomoX 不直接合并参考仓库，也不把参考源码复制进本仓库。
 
 | 参考源 | 本地目录 | 定位 | 当前审计版本 |
 | --- | --- | --- | --- |
-| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `100ff73ae769c15562d6e174e88bf0da401ec4e2` |
+| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `8fd76679dd21d0261999f1b9d27e82558fbd0591` |
 | [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) | 不保留克隆 | 面板资产权威源 | `v3.30.0` |
 | [OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | `../OpenWrt-nikki` | 主要功能基础 | `aaf46bf` |
 
@@ -30,6 +30,45 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
 
 同步后检查 `旧版本..新版本` 的提交、文件和实际行为。只有符合
 [移植边界](../PORTING.md#2-参考来源) 的变化才进入 MihomoX；禁止整目录覆盖。
+
+## 2026-12-10：Alpha 复核与 LuCI 配置面补齐
+
+- 官方 Alpha：`100ff73..8fd7667`（2026-11-20 → 2026-12-10），共 15 个提交。`config/` 与
+  `constant/` 无改动；`listener/` 只有 VMess/VLESS/Trojan/Snell 的入站修复；`docs/config.yaml`
+  只新增 `xhttp-opts.max-receive-buffer-per-stream` 与 GOST relay 的 WebSocket 字段，都是
+  节点级能力。其余为 TUN 的 sing-tun 0.4.30 升级、DNS `ResetConnection` 清理、WS Upgrade
+  校验、sniffer 零字节连接、Hysteria 分片、TUIC ECH 等内部修复。
+- 兼容性复核：从 `mixin.uc` 抽出 40 个顶层键 + 53 个嵌套键，逐个对照 Alpha 结构体的
+  `yaml` tag，**0 个不存在**；用 Alpha `8fd7667` 的 darwin 二进制对等价完整配置跑
+  `mihomo -t`（含 TLS 客户端认证、Fake-IP rule 模式、sniffer 三协议）通过。
+- 本轮的配置面调整（按 `2026-12-10` 的复核结论）：
+  - TUN 新增 `congestion-controller`（`cubic`/`reno`/`bbr`/`bbr3`，仅 mips 栈）、
+    `udp-timeout`、`icmp-timeout`、`endpoint-independent-nat`。
+  - 新增 `inbound-tfo`、`skip-auth-prefixes`、`external-controller-cors`
+    （`allow-origins` / `allow-private-network`）以及 TLS 客户端认证
+    （`client-auth-type` / `client-auth-cert`）。
+  - DNS `enhanced-mode` 增加 `normal`，与 `redir-host`、`fake-ip` 并列。
+  - 移除 TUN `dns-mode` 的 LuCI 选项与生成逻辑：sing-tun 只在 systemd-resolved
+    （OpenWrt 没有）或 `auto-redirect` 的 hijack 规则中使用它，而 MihomoX 强制关闭
+    `auto-route`/`auto-redirect`，DNS 劫持由 `hijack.ut` 的 nft 链完成；保留只会造成
+    “选了没用”。mixin 文件仍可手写 `tun.dns-mode`。
+  - `mihomox.conf` 的 `geodata_loader` 改回 `standard`：`0901aae4` 曾按上游默认改为
+    `memconservative`，与 `2026-10-16` 的明确要求不一致，本轮按用户要求恢复。
+  - API 密钥保持 `2333`（用户明确要求），CORS 改为可配置，默认不写入以沿用内核默认值。
+- 后续解除门禁（按用户要求全部暴露）：
+  - `inbound-mptcp`：仅当 `/proc/sys/net/mptcp/enabled` 存在且值为 `1` 时才写入。Go 的
+    `SetMultipathTCP(true)` 使用 `IPPROTO_MPTCP`，内核没有 `CONFIG_MPTCP` 时监听会直接失败，
+    因此在不支持的固件上选择该选项等于不生效，`mihomox.init` 会向 `app.log` 写一条忽略提示。
+  - `geosite-matcher`：`succinct`（默认，省内存）/ `mph`（匹配更快，更吃内存）。
+  - `dns.listen-routing-mark`：DNS 监听 socket 的 fwmark（Linux）；只有需要单独给 DNS 监听
+    做策略路由时才用。
+  - `experimental.dialer-ip4p-convert`：拨号前把 IP4P 地址还原成 IPv4，仅 IPv6-only/NAT64
+    环境需要。
+- 仍未暴露：`global-ua`、`etag-support`（上游默认 true）、`sub-rules`、`tunnels`、`ntp`、
+  `listeners`（可在 mixin 文件手写）。
+- 测试：`tests/test_luci_mixin.js` 增加新选项断言并断言 `tun_dns_mode` 不再出现；
+  `tests/test_mixin_generator.js` 增加 13 条生成映射断言；`tests/test_default_settings.sh`
+  改为断言 `geodata_loader=standard` 且不再断言 `tun_dns_mode`。
 
 ## 2026-11-22：参考源同步与大陆 IP 白名单更新加固
 
