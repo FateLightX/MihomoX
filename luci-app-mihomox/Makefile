@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=2026.11.24
+PKG_VERSION:=2026.12.10
 PKG_RELEASE:=1
 
 LUCI_TITLE:=LuCI Support for MihomoX
