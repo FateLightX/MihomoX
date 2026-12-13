@@ -55,7 +55,7 @@ async function testTools() {
         ['app', 'core']
     );
     await mihomox.getAppLog(8, 101);
-    assert.deepStrictEqual(rpcCalls.at(-1).args, ['app', 8, 65536, 101]);
+    assert.deepStrictEqual(rpcCalls.at(-1).args, ['app', '8', '65536', '101']);
 
     rpcError = true;
     await assert.rejects(mihomox.getAppLog(), /rpc unavailable/);
@@ -87,8 +87,9 @@ const logSource = fs.readFileSync(path.join(
 const rendered = {};
 const polls = [];
 class MockOption {
-    constructor(name) {
+    constructor(name, map) {
         this.name = name;
+        this.map = map;
         rendered[name] = this;
     }
 
@@ -97,6 +98,9 @@ class MockOption {
     value() { }
 
     getUIElement() {
+        if (!this.map.root)
+            throw new Error('form map is not rendered');
+
         return {
             setValue: (value) => {
                 this.uiValue = value;
@@ -107,15 +111,23 @@ class MockOption {
     }
 }
 class MockSection {
+    constructor(map) {
+        this.map = map;
+    }
+
     tab() { }
 
     taboption(_, __, name) {
-        return new MockOption(name);
+        return new MockOption(name, this.map);
     }
 }
 class MockMap {
+    constructor() {
+        this.root = null;
+    }
+
     section() {
-        return new MockSection();
+        return new MockSection(this);
     }
 
     lookupOption(name) {
@@ -207,6 +219,13 @@ async function testLogView() {
         { log: 'core', size: 4, next: 4, inode: 2 }
     ]);
     assert.strictEqual(polls.length, 2);
+
+    const callsBeforeRender = appLogCalls.length;
+    await polls[0]();
+    assert.strictEqual(appLogCalls.length, callsBeforeRender, 'poll must not read before the form map is rendered');
+    rendered._app_log.map.root = {};
+    rendered._core_log.map.root = {};
+
     assert.strictEqual(rendered.scheduled_clear_cron.validate(null, '0 3 * * *'), true);
     assert.strictEqual(rendered.scheduled_clear_cron.validate(null, '* * * * *;reboot'), 'Invalid cron expression');
 

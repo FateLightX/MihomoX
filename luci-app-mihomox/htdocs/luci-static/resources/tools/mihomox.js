@@ -261,11 +261,11 @@ return baseclass.extend({
     },
 
     getAppLog: function (offset, inode) {
-        return callMihomoXLog('app', offset ?? null, 65536, inode ?? null);
+        return callMihomoXLog('app', String(offset ?? ''), '65536', String(inode ?? ''));
     },
 
     getCoreLog: function (offset, inode) {
-        return callMihomoXLog('core', offset ?? null, 65536, inode ?? null);
+        return callMihomoXLog('core', String(offset ?? ''), '65536', String(inode ?? ''));
     },
 
     inlineDescriptions: function (node) {

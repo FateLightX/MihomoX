@@ -17,6 +17,9 @@ function validateCron(value) {
 }
 
 function appendLog(option, state, result) {
+    if (!option?.map?.root)
+        return;
+
     const previousText = state.text;
     result = result || {};
     const size = Number(result.size) || 0;
@@ -49,7 +52,9 @@ function reportLogError(label, state) {
 }
 
 function isLogVisible(option) {
-    if (document.hidden)
+    // poll.add() runs the callback immediately, which can happen before m.render()
+    // has attached the form map to the DOM.
+    if (document.hidden || !option?.map?.root)
         return false;
     const element = option.getUIElement('log');
     if (!element)
