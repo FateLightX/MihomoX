@@ -1542,3 +1542,23 @@ msgstr ""
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Succinct uses less memory; MPH matches faster but uses more."
 msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Headers"
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Header Name"
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Header Value"
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Use for Subscription Info"
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Use for Subscription Content"
+msgstr ""

@@ -114,6 +114,11 @@ Mihomo 兼容审计优先读取官方源码：
   `trim_logs.sh` 检查。该保护独立于用户可配置的 5 分钟日志清理。
 - 预检与实际启动必须同环境：`test_profile` 的 `-t` 要与 procd 注入的 7 个环境变量一致，
   否则会出现预检通过、真实启动失败。
+- TUN 设备由核心重建（重启/换核/procd respawn）时，绑定在旧设备上的路由会被内核删除；
+  `/etc/hotplug.d/net/99-mihomox` 在设备 `add` 且 `routing.state` 存在时补回默认路由；
+  不要用 `started.flag` 判断，它会在路由安装前就写入。
+- 订阅请求头存放在匿名 `subscription_header` section，通过 `subscription` 选项关联；
+  curl 用 `-H @file` 读取 `$TEMP_DIR` 下的 600 权限文件，不要改成命令行 `-H` 拼接。
 - crontab 变更后不重启 cron 服务：busybox crond 自身会重扫，且 `reload_service()` 每次都跑
   该分支；`tests/test_default_settings.sh` 断言脚本内不出现 `/etc/init.d/cron`。
 

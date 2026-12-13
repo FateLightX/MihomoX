@@ -9,9 +9,9 @@ MihomoX 不直接合并参考仓库，也不把参考源码复制进本仓库。
 
 | 参考源 | 本地目录 | 定位 | 当前审计版本 |
 | --- | --- | --- | --- |
-| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `8fd76679dd21d0261999f1b9d27e82558fbd0591` |
+| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0` |
 | [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) | 不保留克隆 | 面板资产权威源 | `v3.30.0` |
-| [OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | `../OpenWrt-nikki` | 主要功能基础 | `aaf46bf` |
+| [OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | `../OpenWrt-nikki` | 主要功能基础 | `2f47af5` |
 
 ## 同步流程
 
@@ -30,6 +30,39 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
 
 同步后检查 `旧版本..新版本` 的提交、文件和实际行为。只有符合
 [移植边界](../PORTING.md#2-参考来源) 的变化才进入 MihomoX；禁止整目录覆盖。
+
+## 2026-12-13：Nikki 1.27.0 同步与四项修复移植
+
+- MihomoX：`4de6bc1a..e0c1af49`，只有 CI 版本提交（`v2026.12.10`）。
+- 官方 Alpha 头：`af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`（与 Nikki 的 `4cf6956` 一致）。
+- OpenWrt-nikki：`aaf46bf..2f47af5`（v1.27.0），16 个提交。
+- openwrt-clashoo：`3ec462e..0bff215`，27 个提交，全部是它自己的 Feed/CI/文档；`1728bea`
+  的端口转发顺序修复不适用，MihomoX 的 nft 表优先级是 `dstnat + 1`，本就排在 fw4 DNAT 之后。
+
+移植：
+
+- `12b061b fix: restore tun routes after tun device recreated`：新增
+  `mihomox/files/hotplug/net`（安装为 `/etc/hotplug.d/net/99-mihomox`）。核心被 procd
+  拉起或运行时换核时 TUN 设备会重建，内核随之删除绑定在旧设备上的路由；脚本在设备
+  `add`、`routing.state` 存在（表示上次劫持成功）且接口匹配时把
+  `ip -4/-6 route replace ... table $tun_route_table` 补回；用状态文件而不是过早写入的
+  `started.flag`。
+- `9fa518b fix: keep flags interval/auto-merge only for ip/port sets`：
+  `hijack.ut` 的 `dns_hijack_nfproto`、`proxy_nfproto`（nf_proto）、`lan_inbound_device`
+  （ifname）、`bypass_dscp`（dscp）去掉 `flags interval` / `auto-merge`；IP 与端口集合保留。
+- `4b295a3 fix: check if subscription section exists when update`：`update_subscription`
+  在读取配置前先用 `uci -q get` 校验 section 类型，删除后的订阅不再落到“URL 必须是
+  HTTP/HTTPS”的误导报错。
+- `3647520 feat: support configuring request headers for subscription`：订阅弹窗新增
+  `subscription_header` 匿名表（名称/值/用于信息/用于内容）；生成配置前把 header 写入
+  `$TEMP_DIR` 下的 600 权限文件，curl 用 `-H @file` 同时作用于订阅信息和订阅正文。
+  删除订阅时通过 `handleRemove` 一并清理关联 header。
+
+不移植：内核版本 bump（构建期自动取 Alpha），缓存 db 保留、curl 参数转义、订阅元数据只在
+成功后重置（MihomoX 已具备），Zashboard URL 调整（`dist.zip` 仍可解析到 v3.30.0）。
+
+测试：`tests/test_backend_regressions.sh` 增加 hotplug、订阅 section/header、nft 集合标志
+断言；`tests/test_luci_profile.js` 增加订阅 header 表断言。
 
 ## 2026-12-10：Alpha 复核与 LuCI 配置面补齐
 

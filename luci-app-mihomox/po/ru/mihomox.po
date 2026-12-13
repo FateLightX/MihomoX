@@ -1494,3 +1494,23 @@ msgstr "Краткий режим"
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Succinct uses less memory; MPH matches faster but uses more."
 msgstr "Краткий режим экономит память; MPH сопоставляет быстрее, но требует больше памяти."
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Headers"
+msgstr "Заголовки"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Header Name"
+msgstr "Имя заголовка"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Header Value"
+msgstr "Значение заголовка"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Use for Subscription Info"
+msgstr "Для информации о подписке"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Use for Subscription Content"
+msgstr "Для содержимого подписки"

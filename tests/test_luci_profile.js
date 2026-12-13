@@ -15,6 +15,10 @@ class MockOption {
     constructor(name) {
         this.name = name;
         options[name] = this;
+        this.subsection = {
+            option: (_, subname) => new MockOption(name + '_' + subname),
+            cfgsections: () => []
+        };
     }
 
     value() { }
@@ -56,7 +60,10 @@ const form = {
     Value: class { },
     Button: class { },
     ListValue: class { },
-    DummyValue: class { }
+    DummyValue: class { },
+    SectionValue: class { },
+    TableSection: class { },
+    Flag: class { }
 };
 const view = { extend: (definition) => definition };
 const ui = { addNotification: function () { notifications++; } };
@@ -115,6 +122,11 @@ async function main() {
     assert.strictEqual(options.info_url.validate(null, ''), true);
     assert.strictEqual(options.info_url.validate(null, 'https://example.com/info'), true);
     assert.strictEqual(options.url.validate(null, 'ftp://example.com/sub'), 'Invalid URL');
+    assert.strictEqual(options._headers.modalonly, true);
+    assert.strictEqual(options._headers.subsection.addremove, true, 'subscription headers must be editable');
+    assert.ok(options._headers_name, 'missing header name option');
+    assert.ok(options._headers_for_info, 'missing header for-info option');
+    assert.ok(options._headers_for_content, 'missing header for-content option');
 
     await options.update_subscription.onclick(null, 'subscription_test');
     assert.strictEqual(loadCalls, 1);

@@ -1548,3 +1548,23 @@ msgstr "精簡模式"
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Succinct uses less memory; MPH matches faster but uses more."
 msgstr "精簡模式更省記憶體；MPH 比對更快但更耗記憶體。"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Headers"
+msgstr "請求標頭"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Header Name"
+msgstr "請求標頭名稱"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Header Value"
+msgstr "請求標頭值"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Use for Subscription Info"
+msgstr "用於訂閱資訊"
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
+msgid "Use for Subscription Content"
+msgstr "用於訂閱內容"

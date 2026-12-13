@@ -33,6 +33,40 @@ if grep -q 'route flush table' "$INIT_SCRIPT"; then
 	exit 1
 fi
 
+# The core recreates the TUN device on restart/respawn; the hotplug script must
+# restore the default route that the kernel dropped with the old device.
+grep -q 'ip -4 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q 'ip -6 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q '/etc/hotplug.d/net/99-mihomox' "$ROOT_DIR/mihomox/Makefile"
+grep -q 'TUN device is recreated, routes restored.' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q '. "$ROUTING_STATE_PATH"' "$ROOT_DIR/mihomox/files/hotplug/net"
+if grep -q 'STARTED_FLAG_PATH' "$ROOT_DIR/mihomox/files/hotplug/net"; then
+	echo "hotplug must key off routing.state, not the early started flag" >&2
+	exit 1
+fi
+
+# Subscription updates must validate the section and honour per-subscription headers.
+grep -q "Subscription section '\$subscription_section' does not exist." "$INIT_SCRIPT"
+grep -q 'subscription_request_header_tmpfile' "$INIT_SCRIPT"
+grep -q -- '-H "@\$subscription_request_header_tmpfile"' "$INIT_SCRIPT"
+grep -q -- '-H "@\$subscription_info_request_header_tmpfile"' "$INIT_SCRIPT"
+grep -q "subscription_header" "$ROOT_DIR/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js"
+
+# nft sets only accept interval/auto-merge for ip/port ranges; nf_proto, ifname
+# and dscp sets reject them on newer nftables.
+for set_name in dns_hijack_nfproto proxy_nfproto lan_inbound_device bypass_dscp; do
+	if awk -v set="$set_name" 'index($0, "set " set " {") > 0 { inblock = 1 } inblock { print } inblock && /^\t}/ { exit }' \
+		"$ROOT_DIR/mihomox/files/ucode/hijack.ut" | grep -qE 'flags interval|auto-merge'; then
+		echo "set $set_name must not declare flags interval/auto-merge" >&2
+		exit 1
+	fi
+done
+if ! awk 'index($0, "set reserved_ip {") > 0 { inblock = 1 } inblock { print } inblock && /^\t}/ { exit }' \
+	"$ROOT_DIR/mihomox/files/ucode/hijack.ut" | grep -q 'flags interval'; then
+	echo "ip sets must keep flags interval" >&2
+	exit 1
+fi
+
 grep -q '^validate_final_profile() {' "$INIT_SCRIPT"
 # A kernel without CONFIG_MPTCP would fail the listener, so the generator drops the
 # option; the drop must be visible in app.log instead of silently changing behaviour.
