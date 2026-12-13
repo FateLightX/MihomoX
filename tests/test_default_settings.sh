@@ -34,6 +34,9 @@ grep -q "list 'fake_ip_filters' '+.push.apple.com'" "$CONFIG"
 grep -q "list 'fake_ip_filters' 'dns.msftncsi.com'" "$CONFIG"
 grep -q "list 'fake_ip_filters' 'www.msftncsi.com'" "$CONFIG"
 grep -q "list 'fake_ip_filters' 'www.msftconnecttest.com'" "$CONFIG"
+grep -q "list 'fake_ip_filters' 'localhost.ptlogin2.qq.com'" "$CONFIG"
+grep -q "list 'fake_ip_filters' 'localhost.sec.qq.com'" "$CONFIG"
+grep -q "list 'fake_ip_filters' 'localhost.ptlogin2.weixin.qq.com'" "$CONFIG"
 grep -q "option 'hosts' '0'" "$CONFIG"
 if grep -q "option 'dns_direct_nameserver_follow_policy'" "$CONFIG"; then
 	echo "new installs must inherit the profile's direct DNS policy" >&2
@@ -44,8 +47,11 @@ grep -q "option 'sniffer_sniff_dns_mapping' '1'" "$CONFIG"
 grep -q "option 'sniffer_ignore_domain_name' '1'" "$CONFIG"
 grep -q "list 'sniffer_ignore_domain_names' '+.lan'" "$CONFIG"
 grep -q "list 'sniffer_ignore_domain_names' '+.local'" "$CONFIG"
-grep -q "list 'sniffer_ignore_domain_names' 'Mijia Cloud'" "$CONFIG"
 grep -q "list 'sniffer_ignore_domain_names' '+.push.apple.com'" "$CONFIG"
+if grep -q "list 'sniffer_ignore_domain_names' 'Mijia Cloud'" "$CONFIG"; then
+	echo "Mijia Cloud must not remain in default sniffer ignore domains" >&2
+	exit 1
+fi
 grep -q "option 'sniffer_sniff' '1'" "$CONFIG"
 grep -q "option 'geoip_format' 'mmdb'" "$CONFIG"
 grep -q "option 'geodata_loader' 'standard'" "$CONFIG"

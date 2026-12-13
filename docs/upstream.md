@@ -31,6 +31,15 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
 同步后检查 `旧版本..新版本` 的提交、文件和实际行为。只有符合
 [移植边界](../PORTING.md#2-参考来源) 的变化才进入 MihomoX；禁止整目录覆盖。
 
+## 2026-12-14：Fake-IP 回环域名默认值整理
+
+- 新安装默认 Fake-IP 过滤补入 `localhost.ptlogin2.qq.com`、
+  `localhost.sec.qq.com`、`localhost.ptlogin2.weixin.qq.com`，避免 QQ/微信本地回环域名
+  被分配 Fake-IP。
+- 删除 Sniffer 默认忽略列表中的 `Mijia Cloud`。
+- 本轮只调整 `mihomox.conf` 新安装默认值与回归断言；不增加升级迁移，升级继续保留已有
+  UCI 选择。
+
 ## 2026-12-13：Nikki 1.27.0 同步与四项修复移植
 
 - MihomoX：`4de6bc1a..e0c1af49`，只有 CI 版本提交（`v2026.12.10`）。
