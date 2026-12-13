@@ -37,3 +37,13 @@ rule-set:gone" ]
 )
 
 echo 'Fake-IP rule-set prune tests passed'
+
+mkdir "$TEST_DIR/empty-bin"
+if PATH="$TEST_DIR/empty-bin" /bin/sh -c '
+	. "$1/mihomox/files/scripts/include.sh"
+	TEMP_DIR="$2"
+	prune_missing_fake_ip_rule_sets "$3"
+' sh "$ROOT_DIR" "$TEST_DIR/tmp" "$TEST_DIR/profile.yaml" 2>/dev/null; then
+	echo "missing yq unexpectedly passed Fake-IP pruning" >&2
+	exit 1
+fi

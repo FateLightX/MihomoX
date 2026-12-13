@@ -64,6 +64,17 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
 测试：`tests/test_backend_regressions.sh` 增加 hotplug、订阅 section/header、nft 集合标志
 断言；`tests/test_luci_profile.js` 增加订阅 header 表断言。
 
+## 2026-12-13：版本、GeoData 与导入失败处理复核
+
+- MihomoX 主分支已同步至 `d0f0fb9`，两个包的 `PKG_VERSION` 更新为 `2026.12.13`。
+- GeoData 固定资源更新到发布分支当前提交：MetaCubeX/meta-rules-dat `93afdc1`、
+  Loyalsoldier/geoip `188fad3`、xishang0128/geoip `9e237c8`，Makefile 中的 URL 和
+  SHA256 同步更新。
+- `prune_missing_fake_ip_rule_sets` 依赖包声明的 `yq`。缺失时现在返回失败，让启动校验
+  中止，不再静默跳过规则集清理。
+- Nikki 导入脚本逐项检查文件复制和 UCI 配置转换，失败时终止导入，避免留下不完整的迁移结果。
+- 以上变更通过 `tests/run.sh` 回归测试后再交付，未修改用户配置和运行时文件。
+
 ## 2026-12-10：Alpha 复核与 LuCI 配置面补齐
 
 - 官方 Alpha：`100ff73..8fd7667`（2026-11-20 → 2026-12-10），共 15 个提交。`config/` 与

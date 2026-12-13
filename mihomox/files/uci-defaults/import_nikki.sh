@@ -1,20 +1,28 @@
 #!/bin/sh
 
 # Import an existing Nikki installation once, without changing Nikki's files.
+
+abort_import() {
+	echo "Nikki import failed: $1" >&2
+	exit 1
+}
+
 [ -s /etc/config/nikki ] || exit 0
 [ "$(uci -q get mihomox.config.init)" = "1" ] || exit 0
 
 for dir in profiles subscriptions; do
 	[ -d "/etc/nikki/$dir" ] || continue
 	mkdir -p "/etc/mihomox/$dir"
-	cp -fpR "/etc/nikki/$dir/." "/etc/mihomox/$dir/" 2>/dev/null || true
+	cp -fpR "/etc/nikki/$dir/." "/etc/mihomox/$dir/" || abort_import "unable to copy $dir"
 done
 
-[ -f /etc/nikki/mixin.yaml ] && cp -fp /etc/nikki/mixin.yaml /etc/mihomox/mixin.yaml
+if [ -f /etc/nikki/mixin.yaml ]; then
+	cp -fp /etc/nikki/mixin.yaml /etc/mihomox/mixin.yaml || abort_import "unable to copy mixin.yaml"
+fi
 
-cp -fp /etc/config/nikki /etc/config/mihomox.new
-sed -i "s/'nikki'/'mihomox'/g; s/\"nikki\"/\"mihomox\"/g" /etc/config/mihomox.new
-mv -f /etc/config/mihomox.new /etc/config/mihomox
+cp -fp /etc/config/nikki /etc/config/mihomox.new || abort_import "unable to copy UCI config"
+sed -i "s/'nikki'/'mihomox'/g; s/\"nikki\"/\"mihomox\"/g" /etc/config/mihomox.new || abort_import "unable to convert UCI config"
+mv -f /etc/config/mihomox.new /etc/config/mihomox || abort_import "unable to install UCI config"
 
 uci -q delete mihomox.config.init
 uci set mihomox.config.enabled=0

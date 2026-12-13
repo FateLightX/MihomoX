@@ -52,6 +52,11 @@ grep -q -- '-H "@\$subscription_request_header_tmpfile"' "$INIT_SCRIPT"
 grep -q -- '-H "@\$subscription_info_request_header_tmpfile"' "$INIT_SCRIPT"
 grep -q "subscription_header" "$ROOT_DIR/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js"
 
+# yq is a declared runtime dependency. Fake-IP pruning must fail closed when it
+# is unavailable instead of silently accepting an unchecked profile.
+grep -q 'command -v yq.*|| return 1' "$INCLUDE_SCRIPT"
+grep -q 'cp -fpR .*|| abort_import' "$ROOT_DIR/mihomox/files/uci-defaults/import_nikki.sh"
+
 # nft sets only accept interval/auto-merge for ip/port ranges; nf_proto, ifname
 # and dscp sets reject them on newer nftables.
 for set_name in dns_hijack_nfproto proxy_nfproto lan_inbound_device bypass_dscp; do

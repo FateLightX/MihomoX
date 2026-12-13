@@ -204,7 +204,7 @@ prune_missing_fake_ip_rule_sets() {
 	local profile="$1"
 	local providers_file entries_file entry name
 	[ -s "$profile" ] || return 0
-	command -v yq >/dev/null 2>&1 || return 0
+	command -v yq >/dev/null 2>&1 || return 1
 
 	providers_file="$TEMP_DIR/fake-ip-providers.$$"
 	entries_file="$TEMP_DIR/fake-ip-entries.$$"

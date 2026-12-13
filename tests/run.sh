@@ -17,6 +17,7 @@ done
 "$ROOT_DIR/tests/test_china_ip_failure_log.sh"
 "$ROOT_DIR/tests/test_reload.sh"
 "$ROOT_DIR/tests/test_backend_regressions.sh"
+"$ROOT_DIR/tests/test_import_nikki.sh"
 "$ROOT_DIR/tests/test_security_helpers.sh"
 "$ROOT_DIR/tests/test_credential_migration.sh"
 "$ROOT_DIR/tests/test_cache_paths.sh"
