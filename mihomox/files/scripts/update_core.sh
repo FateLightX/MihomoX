@@ -219,11 +219,22 @@ download_url() {
 	[ -z "$MIRROR_PREFIX" ] || set -- "$(apply_mirror "$url")" "$@"
 	for candidate in "$@"; do
 		rm -f "$out"
-		curl -fsSL --retry 2 --connect-timeout 15 --max-time 600 \
-			-A "MihomoX/OpenWrt" -o "$out" "$candidate" && {
-				DOWNLOADED_URL="$candidate"
-				return 0
-			}
+		case "$candidate" in
+			http://*|https://*)
+				curl -fsSL --proto '=http,https' --proto-redir '=http,https' --retry 2 --connect-timeout 15 --max-time 600 \
+					-A "MihomoX/OpenWrt" -o "$out" "$candidate" && {
+						DOWNLOADED_URL="$candidate"
+						return 0
+					}
+				;;
+			*)
+				curl -fsSL --retry 2 --connect-timeout 15 --max-time 600 \
+					-A "MihomoX/OpenWrt" -o "$out" "$candidate" && {
+						DOWNLOADED_URL="$candidate"
+						return 0
+					}
+				;;
+		esac
 	done
 	return 1
 }
@@ -317,6 +328,7 @@ if [ "${1:-}" = "--detect-arch" ]; then
 fi
 
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+	[ -s "$LOCK_DIR/pid" ] || sleep 1
 	lock_pid=$(cat "$LOCK_DIR/pid" 2>/dev/null)
 	if [ -n "$lock_pid" ] && kill -0 "$lock_pid" 2>/dev/null; then
 		log_line "已有内核更新任务运行中"
@@ -349,6 +361,12 @@ SELECTED_ARCH=$(map_release_arch "$NORMALIZED_ARCH") || fail "不支持的设备
 MIRROR_PREFIX="${MIHOMO_MIRROR_PREFIX:-$(uci -q get mihomox.core.mirror_prefix 2>/dev/null)}"
 CUSTOM_URL="${MIHOMO_CUSTOM_URL:-$(uci -q get mihomox.core.download_url 2>/dev/null)}"
 CUSTOM_SHA256="${MIHOMO_CUSTOM_SHA256:-$(uci -q get mihomox.core.download_sha256 2>/dev/null)}"
+if [ -z "${MIHOMO_CUSTOM_URL:-}" ] && [ -n "$CUSTOM_URL" ]; then
+	case "$CUSTOM_URL" in
+		http://*|https://*) ;;
+		*) fail "自定义内核 URL 必须使用 HTTP 或 HTTPS" ;;
+	esac
+fi
 
 ARCHIVE="$TMP_DIR/mihomo.gz"
 NEW_BIN="$TMP_DIR/mihomo"

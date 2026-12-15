@@ -36,7 +36,8 @@ const expectedMappings = [
     "'allow-private-network': uci_bool(uci.get('mihomox', 'mixin', 'api_cors_allow_private_network')),",
     "config['sniffer']['skip-src-address'] = uci_array(uci.get('mihomox', 'mixin', 'sniffer_skip_src_addresses'));",
     "config['sniffer']['skip-dst-address'] = uci_array(uci.get('mihomox', 'mixin', 'sniffer_skip_dst_addresses'));",
-    "'size-limit': section.file_size_limit,",
+    "'size-limit': uci_int(section.file_size_limit),",
+    "interval: uci_int(section.update_interval),",
     "config['experimental']['quic-go-disable-gso'] = uci_bool(uci.get('mihomox', 'procd', 'env_disable_quic_go_gso'));",
     "config['experimental']['quic-go-disable-ecn'] = uci_bool(uci.get('mihomox', 'procd', 'env_disable_quic_go_ecn'));",
 ];

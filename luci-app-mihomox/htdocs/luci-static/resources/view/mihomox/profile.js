@@ -26,6 +26,21 @@ function subscriptionStatusText(status) {
     }
 }
 
+function setSubscriptionStatusValue(statusOption, sectionId, text) {
+    if (!statusOption || !sectionId)
+        return;
+    const element = statusOption.getUIElement?.(sectionId);
+    if (element?.setValue) {
+        element.setValue(text);
+        return;
+    }
+    if (typeof statusOption.cbid === 'function' && typeof document?.getElementById === 'function') {
+        const node = document.getElementById(statusOption.cbid(sectionId));
+        if (node)
+            node.textContent = text;
+    }
+}
+
 return view.extend({
     load: function () {
         return Promise.all([
@@ -108,18 +123,20 @@ return view.extend({
                     return Promise.reject(new Error(_('Subscription') + ': ' + _('Failed')));
 
                 if (result.running) {
+                    const previousSection = subscriptionStatus.section;
                     subscriptionStatus = { state: 'running', section: section_id };
-                    const statusElement = statusOption.getUIElement(section_id);
-                    if (statusElement)
-                        statusElement.setValue(_('Updating'));
+                    if (previousSection && previousSection !== section_id)
+                        setSubscriptionStatusValue(statusOption, previousSection, '-');
+                    setSubscriptionStatusValue(statusOption, section_id, _('Updating'));
                     ui.addNotification(null, E('p', {}, _('Subscription update already running')), 'info');
                     return;
                 }
 
+                const previousSection = subscriptionStatus.section;
                 subscriptionStatus = { state: 'updated', message: 'restart_required', section: section_id };
-                const updatedElement = statusOption.getUIElement(section_id);
-                if (updatedElement)
-                    updatedElement.setValue(_('Updated, restart to apply'));
+                if (previousSection && previousSection !== section_id)
+                    setSubscriptionStatusValue(statusOption, previousSection, '-');
+                setSubscriptionStatusValue(statusOption, section_id, _('Updated, restart to apply'));
 
                 uci.unload('mihomox');
                 return uci.load('mihomox').then(function () {
@@ -199,11 +216,11 @@ return view.extend({
                 const sectionId = subscriptionStatus.section || previous.section;
                 if (!sectionId)
                     return;
+                if (previous.section && subscriptionStatus.section && previous.section !== subscriptionStatus.section)
+                    setSubscriptionStatusValue(statusOption, previous.section, '-');
                 if (previous.state === 'running' && subscriptionStatus.state === 'updated')
                     ui.addNotification(null, E('p', {}, _('Updated, restart to apply')), 'info');
-                const element = statusOption.getUIElement(sectionId);
-                if (element)
-                    element.setValue(subscriptionStatusText(subscriptionStatus));
+                setSubscriptionStatusValue(statusOption, sectionId, subscriptionStatusText(subscriptionStatus));
             });
         });
 

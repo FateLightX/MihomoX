@@ -59,7 +59,8 @@ function isLogVisible(option) {
     const element = option.getUIElement('log');
     if (!element)
         return false;
-    if (element.offsetParent === null && element.getClientRects && element.getClientRects().length === 0)
+    const domNode = element.node || element;
+    if (domNode.offsetParent === null && domNode.getClientRects && domNode.getClientRects().length === 0)
         return false;
     return true;
 }

@@ -39,11 +39,61 @@ grep -q 'ip -4 route replace unicast default dev "$tun_device" table "$tun_route
 grep -q 'ip -6 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
 grep -q '/etc/hotplug.d/net/99-mihomox' "$ROOT_DIR/mihomox/Makefile"
 grep -q 'TUN device is recreated, routes restored.' "$ROOT_DIR/mihomox/files/hotplug/net"
-grep -q '. "$ROUTING_STATE_PATH"' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q 'while IFS='\''='\'' read -r state_key state_value; do' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q 'is_safe_identifier "$tun_device"' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q 'is_uint "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
+if grep -qE '^\.[[:space:]]+"\$ROUTING_STATE_PATH"' "$ROOT_DIR/mihomox/files/hotplug/net"; then
+	echo "hotplug must parse routing.state safely without sourcing it" >&2
+	exit 1
+fi
 if grep -q 'STARTED_FLAG_PATH' "$ROOT_DIR/mihomox/files/hotplug/net"; then
 	echo "hotplug must key off routing.state, not the early started flag" >&2
 	exit 1
 fi
+
+# Redirect catch-all must not emit duplicate counter statements, and tun_device
+# must be sanitized and quoted in hijack.ut.
+if grep -q 'counter {% if (access_control\[.proxy.\]): %} redirect to :{{ redir_port }} {% else %} counter return' "$ROOT_DIR/mihomox/files/ucode/hijack.ut"; then
+	echo "hijack.ut must not emit duplicate counter on redirect return" >&2
+	exit 1
+fi
+grep -q "safe_identifier(profile\['tun'\]\['device'\], null)" "$ROOT_DIR/mihomox/files/ucode/hijack.ut"
+grep -q 'iifname {{ fw4.quote(tun_device, true) }}' "$ROOT_DIR/mihomox/files/ucode/hijack.ut"
+
+# Firewall include must skip cleanly when stopped/unprepared and avoid duplicate rules.
+grep -q '\[ -f "\$STARTED_FLAG_PATH" \] && \[ -r "\$RUN_PROFILE_PATH" \] || exit 0' "$ROOT_DIR/mihomox/files/scripts/firewall_include.sh"
+grep -q 'is_safe_identifier "\$tun_device" || exit 0' "$ROOT_DIR/mihomox/files/scripts/firewall_include.sh"
+grep -q 'nft delete rule inet fw4 input handle "\$handle"' "$ROOT_DIR/mihomox/files/scripts/firewall_include.sh"
+grep -q 'nft delete rule inet fw4 forward handle "\$handle"' "$ROOT_DIR/mihomox/files/scripts/firewall_include.sh"
+
+# Subscription userinfo parsing must tolerate missing space after colon and redirects.
+grep -q 'subscription_userinfo_line=\$(grep -i "subscription-userinfo:" "\$subscription_info_file" | tail -n 1)' "$INIT_SCRIPT"
+
+# Runtime profile values persisted into routing.state must be validated first.
+grep -q 'is_valid_cidr6 "\$fake_ip6_range"' "$INIT_SCRIPT"
+grep -q 'is_safe_identifier "\$tun_device"' "$INIT_SCRIPT"
+
+# Clearing runtime logs via RPC must truncate in place to keep the core's log inode.
+grep -q '(path == APP_LOG_FILE || path == CORE_LOG_FILE) && !append && commit && data == '\'''\''' "$RPC_SCRIPT"
+grep -q "open(path, 'w', mode)" "$RPC_SCRIPT"
+
+# Debug output must redact subscription headers and TLS private keys.
+grep -q 'if (exists(result, "subscription_header"))' "$ROOT_DIR/mihomox/files/scripts/debug.sh"
+grep -q 'api_tls_key|api_tls_ech_key' "$ROOT_DIR/mihomox/files/scripts/debug.sh"
+grep -q 'profile\["tls"\]\["private-key"\] = "\*"' "$ROOT_DIR/mihomox/files/scripts/debug.sh"
+if grep -q "process.read('all')" "$ROOT_DIR/mihomox/files/scripts/debug.sh"; then
+	echo "debug.sh must use double quotes inside single-quoted ucode -e" >&2
+	exit 1
+fi
+
+# Standalone uci-defaults script must not use top-level return.
+if grep -q '&& return$' "$ROOT_DIR/mihomox/files/uci-defaults/init.sh"; then
+	echo "uci-defaults/init.sh must exit 0 instead of top-level return" >&2
+	exit 1
+fi
+
+# apk installer must tolerate languages that MihomoX does not package.
+grep -q 'apk add -X "\$feed_url/packages.adb" "luci-i18n-mihomox-\${lang}" ||' "$ROOT_DIR/install.sh"
 
 # Subscription updates must validate the section and honour per-subscription headers.
 grep -q "Subscription section '\$subscription_section' does not exist." "$INIT_SCRIPT"
@@ -145,7 +195,7 @@ do
 		echo "json() must not parse a process handle directly: $stream_file" >&2
 		exit 1
 	fi
-	grep -q "json(process.read('all'))" "$stream_file"
+	grep -Eq "json\(process\.read\(['\"]all['\"]\)\)" "$stream_file"
 done
 
 echo "backend regression tests passed"

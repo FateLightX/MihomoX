@@ -31,5 +31,11 @@ is_safe_identifier 'mihomox-dummy'
 ! is_safe_identifier '../../etc'
 is_valid_mark '0x80'
 ! is_valid_mark '0x80;flush'
+is_valid_cidr6 'fc00::/18'
+is_valid_cidr6 '2001:db8::/32'
+! is_valid_cidr6 'fc00::/129'
+! is_valid_cidr6 'fc00::/018'
+! is_valid_cidr6 'fc00::/18;reboot'
+! is_valid_cidr6 '$(id)'
 
 echo "security helper tests passed"

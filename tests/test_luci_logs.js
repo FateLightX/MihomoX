@@ -106,7 +106,11 @@ class MockOption {
                 this.uiValue = value;
                 this.writes = (this.writes || 0) + 1;
             },
-            node: { firstChild: { scrollTop: 0, scrollHeight: 1 } }
+            node: {
+                firstChild: { scrollTop: 0, scrollHeight: 1 },
+                offsetParent: this.hidden ? null : {},
+                getClientRects: () => (this.hidden ? [] : [{}])
+            }
         };
     }
 }
@@ -225,6 +229,11 @@ async function testLogView() {
     assert.strictEqual(appLogCalls.length, callsBeforeRender, 'poll must not read before the form map is rendered');
     rendered._app_log.map.root = {};
     rendered._core_log.map.root = {};
+
+    rendered._app_log.hidden = true;
+    await polls[0]();
+    assert.strictEqual(appLogCalls.length, callsBeforeRender, 'poll must skip inactive tabs via element.node visibility');
+    rendered._app_log.hidden = false;
 
     assert.strictEqual(rendered.scheduled_clear_cron.validate(null, '0 3 * * *'), true);
     assert.strictEqual(rendered.scheduled_clear_cron.validate(null, '* * * * *;reboot'), 'Invalid cron expression');

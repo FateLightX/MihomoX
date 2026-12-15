@@ -116,8 +116,11 @@ function valid_api_value(value, maximum) {
 
 function controller_url(listen, protocol, path) {
 	let base = listen;
-	if (!match(base, /^https?:\/\//))
+	if (!match(base, /^https?:\/\//)) {
+		if (substr(base, 0, 1) == ':')
+			base = '127.0.0.1' + base;
 		base = protocol + '://' + base;
+	}
 	if (length(base) > 0 && substr(base, length(base) - 1, 1) == '/' && substr(path, 0, 1) == '/')
 		base = substr(base, 0, length(base) - 1);
 	return base + path;
@@ -145,7 +148,8 @@ function core_api_request(method, path, query, body) {
 		push(curl_args, '--insecure');
 	if (api_secret)
 		push(curl_args, '--oauth2-bearer', api_secret);
-	push(curl_args, '--url-query', query || '');
+	if (query)
+		push(curl_args, '--url-query', query);
 	if (body)
 		push(curl_args, '--header', 'Content-Type: application/json', '--data', body);
 	push(curl_args, '--url', url);
@@ -357,6 +361,15 @@ const methods = {
 			if (req.args?.abort == true || req.args?.abort == 'true') {
 				unlink(temporary);
 				return { success: true };
+			}
+			// The running core keeps core.log open with O_APPEND; truncating log files
+			// in place preserves their inode instead of writing into an unlinked file.
+			if ((path == APP_LOG_FILE || path == CORE_LOG_FILE) && !append && commit && data == '') {
+				const log_handle = open(path, 'w', mode);
+				if (!log_handle)
+					return { success: false, error: 'open_failed' };
+				log_handle.close();
+				return { success: true, size: 0 };
 			}
 			if (!append)
 				unlink(temporary);

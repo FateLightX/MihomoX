@@ -29,7 +29,9 @@ const mihomox = new Function(
 )(baseclass, {}, { list: () => Promise.resolve([]) }, rpc, {}, L);
 
 async function main() {
-    assert.ok(declarations.some((definition) => definition.method === 'api'));
+    assert.ok(declarations.some((definition) => definition.method === 'api' && definition.nobatch === true), 'api RPC must disable batching');
+    assert.ok(declarations.some((definition) => definition.method === 'update_subscription' && definition.nobatch === true), 'update_subscription RPC must disable batching');
+    assert.ok(declarations.some((definition) => definition.method === 'debug' && definition.nobatch === true), 'debug RPC must disable batching');
 
     apiResults.push({ success: true, status: 204, data: null, error: '' });
     assert.strictEqual(await mihomox.updateDashboard(), null, 'empty successful response must be accepted');

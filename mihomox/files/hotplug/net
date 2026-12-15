@@ -13,14 +13,31 @@
 # written after hijack succeeded and removed by cleanup, so it is a better
 # marker than the started flag (which is set before routing exists).
 [ -r "$ROUTING_STATE_PATH" ] || exit 0
-. "$ROUTING_STATE_PATH"
+tun_enable=0
+ipv4_proxy=0
+ipv6_proxy=0
+tun_route_table=
+tun_device=
+while IFS='=' read -r state_key state_value; do
+	case "$state_key" in
+		tun_enable) tun_enable="$state_value" ;;
+		ipv4_proxy) ipv4_proxy="$state_value" ;;
+		ipv6_proxy) ipv6_proxy="$state_value" ;;
+		tun_route_table) tun_route_table="$state_value" ;;
+		tun_device) tun_device="$state_value" ;;
+	esac
+done < "$ROUTING_STATE_PATH"
 
 [ "$tun_enable" = 1 ] || exit 0
+is_safe_identifier "$tun_device" || exit 0
+is_uint "$tun_route_table" || exit 0
 [ "$INTERFACE" = "$tun_device" ] || exit 0
 
 config_load mihomox
 config_get tun_timeout "proxy" "tun_timeout" 30
 config_get tun_interval "proxy" "tun_interval" 1
+is_uint "$tun_timeout" && [ "$tun_timeout" -gt 0 ] || tun_timeout=30
+is_uint "$tun_interval" && [ "$tun_interval" -gt 0 ] || tun_interval=1
 
 (
 	while [ "$tun_timeout" -gt 0 ]; do

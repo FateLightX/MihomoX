@@ -101,10 +101,17 @@ if (exists(result, "subscription")) {
 		}
 	}
 }
+if (exists(result, "subscription_header")) {
+	for (let x in result["subscription_header"]) {
+		if (exists(x, "value")) {
+			x["value"] = "*";
+		}
+	}
+}
 for (let section_type in result) {
 	for (let x in result[section_type]) {
 		for (let key in x) {
-			if (match(key, /(^|_)(url|info_url|api_secret|download_url|mirror_prefix|ui_url|geosite_url|geoip_.*_url|password|token)$/))
+			if (match(key, /(^|_)(url|info_url|api_secret|api_tls_key|api_tls_ech_key|private_key|download_url|mirror_prefix|ui_url|geosite_url|geoip_.*_url|password|token)$/))
 				x[key] = "*";
 		}
 	}
@@ -187,9 +194,17 @@ function desensitize_profile() {
 	const process = popen("yq -M -p yaml -o json /var/run/mihomox/config.yaml");
 	if (process) {
 		// Read fully: json() on a handle fails on 1024-byte chunk boundaries.
-		profile = json(process.read('all'));
+		profile = json(process.read("all"));
 		if (exists(profile, "secret")) {
 			profile["secret"] = "*";
+		}
+		if (exists(profile, "tls")) {
+			if (exists(profile["tls"], "private-key")) {
+				profile["tls"]["private-key"] = "*";
+			}
+			if (exists(profile["tls"], "ech-key")) {
+				profile["tls"]["ech-key"] = "*";
+			}
 		}
 		if (exists(profile, "authentication")) {
 			profile["authentication"] = [];

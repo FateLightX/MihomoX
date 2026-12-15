@@ -616,7 +616,7 @@ return view.extend({
 
         o = s.taboption('dns', form.ListValue, 'fake_ip_filter', _('Overwrite Fake-IP Filter'));
         o.rmempty = false;
-        o.default = '0';
+        o.default = 'auto';
         o.value('0', _('Unmodified'));
         o.value('auto', _('Only when the profile has no filter settings'));
         o.value('1', _('Enable'));

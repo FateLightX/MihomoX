@@ -42,6 +42,15 @@ assert.ok(
     'core API requests must build the URL from the selected listen address'
 );
 assert.ok(
+    rpcSource.includes("if (substr(base, 0, 1) == ':')") &&
+    rpcSource.includes("base = '127.0.0.1' + base;"),
+    'controller_url must normalize hostless :port addresses for curl'
+);
+assert.ok(
+    rpcSource.includes("if (query)\n\t\tpush(curl_args, '--url-query', query);"),
+    'core API requests must omit empty --url-query arguments'
+);
+assert.ok(
     rpcSource.includes("'--write-out', '\\n__MIHOMOX_API__%{http_code}'"),
     'core API requests must capture the HTTP status'
 );

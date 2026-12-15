@@ -34,6 +34,7 @@ url=""
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		-o) out="$2"; shift 2 ;;
+		--proto|--proto-redir|--connect-timeout|--max-time) shift 2 ;;
 		-*) shift ;;
 		*) url="$1"; shift ;;
 	esac
@@ -192,5 +193,8 @@ run_update || status=$?
 [ "$status" -eq 0 ]
 grep -q 'list updated from' "$LOG"
 grep -q '7.7.7.0/24' "$CN4"
+for leftover in "$TEST_DIR/run"/china-ip-*-error; do
+	[ ! -e "$leftover" ]
+done
 
 echo "China IP failure diagnostics tests passed"

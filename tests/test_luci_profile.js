@@ -14,6 +14,7 @@ const options = {};
 class MockOption {
     constructor(name) {
         this.name = name;
+        this.uiValues = {};
         options[name] = this;
         this.subsection = {
             option: (_, subname) => new MockOption(name + '_' + subname),
@@ -23,10 +24,18 @@ class MockOption {
 
     value() { }
 
-    getUIElement() {
+    cbid(sectionId) {
+        return `cbid.mihomox.${sectionId}.${this.name}`;
+    }
+
+    getUIElement(sectionId) {
+        if (this.returnNullUIElement)
+            return null;
         return {
             setValue: (value) => {
                 this.uiValue = value;
+                if (sectionId)
+                    this.uiValues[sectionId] = value;
             }
         };
     }
@@ -98,7 +107,11 @@ const mihomox = {
 };
 const L = { resolveDefault: (value, fallback) => Promise.resolve(value).catch(() => fallback) };
 const poll = { add: (callback) => pollCallbacks.push(callback) };
-const document = { hidden: false };
+const domNodes = {};
+const document = {
+    hidden: false,
+    getElementById: (id) => domNodes[id] || null
+};
 
 const profileView = new Function(
     'form', 'view', 'uci', 'ui', 'poll', 'document', 'E', 'mihomox', 'L', '_',
@@ -114,6 +127,19 @@ async function main() {
     await pollCallbacks.at(-1)();
     assert.strictEqual(notifications, 1);
     assert.strictEqual(options._subscription_refresh_status.uiValue, 'Updated, restart to apply');
+
+    // Switching active subscription must clear the previous row and also work
+    // when DummyValue.getUIElement() returns null (real LuCI runtime behavior).
+    const prevNode = { textContent: 'Updated, restart to apply' };
+    const nextNode = { textContent: '-' };
+    domNodes['cbid.mihomox.subscription_test._subscription_refresh_status'] = prevNode;
+    domNodes['cbid.mihomox.subscription_other._subscription_refresh_status'] = nextNode;
+    options._subscription_refresh_status.returnNullUIElement = true;
+    statusResult = { state: 'running', section: 'subscription_other' };
+    await pollCallbacks.at(-1)();
+    assert.strictEqual(prevNode.textContent, '-', 'previous subscription row must reset when another subscription updates');
+    assert.strictEqual(nextNode.textContent, 'Updating', 'DummyValue DOM fallback must update status text');
+    options._subscription_refresh_status.returnNullUIElement = false;
 
     statusResult = { state: 'updated', message: 'applied', section: 'subscription_test' };
     profileView.render([null, statusResult]);

@@ -213,10 +213,10 @@ if (uci_bool(uci.get('mihomox', 'mixin', 'rule_provider'))) {
 				type: section.type,
 				url: section.url,
 				proxy: section.node,
-				'size-limit': section.file_size_limit,
+				'size-limit': uci_int(section.file_size_limit),
 				format: section.file_format,
 				behavior: section.behavior,
-				interval: section.update_interval,
+				interval: uci_int(section.update_interval),
 			}
 		} else if (section.type == 'file') {
 			config['rule-providers'][section.name] = {

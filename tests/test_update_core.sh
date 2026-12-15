@@ -154,6 +154,8 @@ rm -f "$TEST_DIR/run/started.flag" "$TEST_DIR/init"
 grep -q '^interrupted() {' "$UPDATE_SCRIPT"
 grep -q 'write_status "failed" "内核更新已中断"' "$UPDATE_SCRIPT"
 grep -q 'trap interrupted HUP INT TERM' "$UPDATE_SCRIPT"
+grep -q '\[ -s "\$LOCK_DIR/pid" \] || sleep 1' "$UPDATE_SCRIPT"
+grep -q -- "--proto '=http,https' --proto-redir '=http,https'" "$UPDATE_SCRIPT"
 
 write_core "$TEST_DIR/core/mihomo" "v1.0.0"
 printf 'version=v1.0.0\narchitecture=linux-amd64-v1\n' > "$TEST_DIR/core/mihomo.version"

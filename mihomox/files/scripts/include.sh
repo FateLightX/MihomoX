@@ -393,3 +393,15 @@ is_valid_mark() {
 	[ "$#" -eq 1 ] || return 1
 	printf '%s\n' "$1" | grep -Eq '^(0[xX][0-9A-Fa-f]+|[0-9]+)$'
 }
+
+is_valid_cidr6() {
+	[ "$#" -eq 1 ] || return 1
+	printf '%s\n' "$1" | awk '
+		/^[0-9A-Fa-f:]+:[0-9A-Fa-f:]*\/[0-9]{1,3}$/ {
+			split($0, parts, "/")
+			if (parts[2] !~ /^0[0-9]/ && parts[2] + 0 <= 128)
+				exit 0
+		}
+		{ exit 1 }
+	'
+}

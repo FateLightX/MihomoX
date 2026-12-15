@@ -683,7 +683,20 @@ service_started() {
 	fi
 	local dns_mode; dns_mode=$(yq -M '.dns.enhanced-mode // ""' "$RUN_PROFILE_PATH")
 	local fake_ip6_range; fake_ip6_range=$(yq -M '.dns.fake-ip-range6 // ""' "$RUN_PROFILE_PATH")
+	if [ -n "$fake_ip6_range" ] && ! is_valid_cidr6 "$fake_ip6_range"; then
+		log "Proxy" "Invalid IPv6 Fake-IP range in profile; ignored."
+		fake_ip6_range=''
+	fi
 	local tun_device; tun_device=$(yq -M "(.tun | select(.enable) | .device) // (.listeners[] | select(.name == \"$tun_listener_name\" and .type == \"tun\") | .device)" "$RUN_PROFILE_PATH")
+	if [ -n "$tun_device" ] && ! is_safe_identifier "$tun_device"; then
+		log "Proxy" "Invalid TUN device name in profile."
+		tun_device=''
+		if [ "$tun_enable" = 1 ]; then
+			log "App" "Exit."
+			rollback_failed_start
+			return 1
+		fi
+	fi
 	if [ "$core_only" = 0 ]; then
 		# proxy
 		log "Proxy" "Enabled."
@@ -1110,11 +1123,16 @@ update_subscription() {
 		uci_remove "mihomox" "$subscription_section" "used" > /dev/null 2>&1
 		uci_remove "mihomox" "$subscription_section" "avaliable" > /dev/null 2>&1
 		if [ -f "$subscription_info_file" ]; then
-			local subscription_expire subscription_upload subscription_download subscription_total subscription_used subscription_avaliable
-			subscription_expire=$(grep -i "subscription-userinfo: " "$subscription_info_file" | grep -i -o -E "expire=[[:digit:]]+" | cut -d '=' -f 2)
-			subscription_upload=$(grep -i "subscription-userinfo: " "$subscription_info_file" | grep -i -o -E "upload=[[:digit:]]+" | cut -d '=' -f 2)
-			subscription_download=$(grep -i "subscription-userinfo: " "$subscription_info_file" | grep -i -o -E "download=[[:digit:]]+" | cut -d '=' -f 2)
-			subscription_total=$(grep -i "subscription-userinfo: " "$subscription_info_file" | grep -i -o -E "total=[[:digit:]]+" | cut -d '=' -f 2)
+			local subscription_userinfo_line subscription_expire subscription_upload subscription_download subscription_total subscription_used subscription_avaliable
+			subscription_userinfo_line=$(grep -i "subscription-userinfo:" "$subscription_info_file" | tail -n 1)
+			subscription_expire=$(printf '%s\n' "$subscription_userinfo_line" | grep -i -o -E "expire=[[:digit:]]+" | tail -n 1 | cut -d '=' -f 2)
+			subscription_upload=$(printf '%s\n' "$subscription_userinfo_line" | grep -i -o -E "upload=[[:digit:]]+" | tail -n 1 | cut -d '=' -f 2)
+			subscription_download=$(printf '%s\n' "$subscription_userinfo_line" | grep -i -o -E "download=[[:digit:]]+" | tail -n 1 | cut -d '=' -f 2)
+			subscription_total=$(printf '%s\n' "$subscription_userinfo_line" | grep -i -o -E "total=[[:digit:]]+" | tail -n 1 | cut -d '=' -f 2)
+			case "$subscription_expire" in ''|*[!0-9]*) subscription_expire='' ;; esac
+			case "$subscription_upload" in ''|*[!0-9]*) subscription_upload='' ;; esac
+			case "$subscription_download" in ''|*[!0-9]*) subscription_download='' ;; esac
+			case "$subscription_total" in ''|*[!0-9]*) subscription_total='' ;; esac
 			if [ -n "$subscription_upload" ] && [ -n "$subscription_download" ]; then
 				subscription_used=$((subscription_upload + subscription_download))
 				if [ -n "$subscription_total" ]; then

@@ -36,7 +36,8 @@ const callMihomoXUpdateSubscription = rpc.declare({
     object: 'luci.mihomox',
     method: 'update_subscription',
     params: ['section_id'],
-    expect: { '': {} }
+    expect: { '': {} },
+    nobatch: true
 });
 
 const callMihomoXSubscriptionStatus = rpc.declare({
@@ -49,7 +50,8 @@ const callMihomoXAPI = rpc.declare({
     object: 'luci.mihomox',
     method: 'api',
     params: ['method', 'path', 'query', 'body'],
-    expect: { '': {} }
+    expect: { '': {} },
+    nobatch: true
 });
 
 const callMihomoXGetIdentifiers = rpc.declare({
@@ -61,7 +63,8 @@ const callMihomoXGetIdentifiers = rpc.declare({
 const callMihomoXDebug = rpc.declare({
     object: 'luci.mihomox',
     method: 'debug',
-    expect: { '': {} }
+    expect: { '': {} },
+    nobatch: true
 });
 
 const callMihomoXCoreStatus = rpc.declare({
@@ -91,6 +94,29 @@ const callMihomoXUpdateCore = rpc.declare({
     expect: { '': {} },
     nobatch: true
 });
+
+function withTimeout(promise, timeoutMs, message) {
+    let timer = null;
+    return new Promise(function (resolve, reject) {
+        timer = setTimeout(function () {
+            timer = null;
+            reject(new Error(message || 'request_timeout'));
+        }, timeoutMs);
+        Promise.resolve(promise).then(function (value) {
+            if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+            }
+            resolve(value);
+        }, function (error) {
+            if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+            }
+            reject(error);
+        });
+    });
+}
 
 const homeDir = '/etc/mihomox';
 const profilesDir = `${homeDir}/profiles`;
@@ -183,7 +209,7 @@ return baseclass.extend({
     },
 
     updateSubscription: function (section_id) {
-        return callMihomoXUpdateSubscription(section_id);
+        return withTimeout(callMihomoXUpdateSubscription(section_id), 180000, 'request_timeout');
     },
 
     subscriptionStatus: function () {
@@ -191,7 +217,7 @@ return baseclass.extend({
     },
 
     updateDashboard: function () {
-        return callMihomoXAPI('POST', '/upgrade/ui').then(function (result) {
+        return withTimeout(callMihomoXAPI('POST', '/upgrade/ui'), 45000, 'request_timeout').then(function (result) {
             if (!result?.success) {
                 const detail = result?.status ? `HTTP ${result.status}` : (result?.error || 'request_failed');
                 return Promise.reject(new Error(detail));
@@ -296,7 +322,7 @@ return baseclass.extend({
     },
 
     debug: function () {
-        return callMihomoXDebug();
+        return withTimeout(callMihomoXDebug(), 60000, 'request_timeout');
     },
 
     coreStatus: function () {

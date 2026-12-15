@@ -15,7 +15,17 @@ is_safe_identifier "$tun_listener_name" || exit 1
 
 if [ "$enabled" = 1 ] && [ "$core_only" = 0 ] && [ "$proxy_enabled" = 1 ]; then
 	if [ "$tcp_mode" = "tun" ] || [ "$udp_mode" = "tun" ]; then
-		tun_device=$(yq -M "(.tun | select(.enable) | .device) // (.listeners[] | select(.name == \"$tun_listener_name\" and .type == \"tun\") | .device)" "$RUN_PROFILE_PATH")
+		[ -f "$STARTED_FLAG_PATH" ] && [ -r "$RUN_PROFILE_PATH" ] || exit 0
+		tun_device=$(yq -M "(.tun | select(.enable) | .device) // (.listeners[] | select(.name == \"$tun_listener_name\" and .type == \"tun\") | .device)" "$RUN_PROFILE_PATH" 2>/dev/null)
+		is_safe_identifier "$tun_device" || exit 0
+		handles=$(nft --json list table inet fw4 2>/dev/null | jsonfilter -q -e "@['nftables'][*]['rule']" | jsonfilter -q -a -e "@[@['chain']='input']" | jsonfilter -q -a -e "@[@['comment']='mihomox']" | jsonfilter -q -a -e "@[*]['handle']")
+		for handle in $handles; do
+			nft delete rule inet fw4 input handle "$handle"
+		done
+		handles=$(nft --json list table inet fw4 2>/dev/null | jsonfilter -q -e "@['nftables'][*]['rule']" | jsonfilter -q -a -e "@[@['chain']='forward']" | jsonfilter -q -a -e "@[@['comment']='mihomox']" | jsonfilter -q -a -e "@[*]['handle']")
+		for handle in $handles; do
+			nft delete rule inet fw4 forward handle "$handle"
+		done
 		nft insert rule inet fw4 input iifname "$tun_device" counter accept comment "mihomox"
 		nft insert rule inet fw4 forward oifname "$tun_device" counter accept comment "mihomox"
 		nft insert rule inet fw4 forward iifname "$tun_device" counter accept comment "mihomox"

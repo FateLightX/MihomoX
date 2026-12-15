@@ -67,6 +67,10 @@ assert.ok(
     'UI path validation must include configured Safe Paths'
 );
 assert.ok(
+    /'fake_ip_filter'[\s\S]{0,160}o\.default = 'auto';/.test(source),
+    'fake_ip_filter LuCI default must match mihomox.conf (auto)'
+);
+assert.ok(
     /'fake_ip_disable_mapping'[\s\S]{0,260}depends\('dns_mode', 'fake-ip'\)/.test(source),
     'Fake-IP mapping option must only appear for Fake-IP mode'
 );

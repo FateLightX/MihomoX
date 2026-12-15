@@ -79,7 +79,7 @@ elif [ -x "/usr/bin/apk" ]; then
 	echo "install apks from remote repository"
 	apk add -X "$feed_url/packages.adb" mihomox luci-app-mihomox
 	for lang in $languages; do
-		apk add -X "$feed_url/packages.adb" "luci-i18n-mihomox-${lang}"
+		apk add -X "$feed_url/packages.adb" "luci-i18n-mihomox-${lang}" || echo "skip unavailable language package: luci-i18n-mihomox-${lang}" >&2
 	done
 fi
 

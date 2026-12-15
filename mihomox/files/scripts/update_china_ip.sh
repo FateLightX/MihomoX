@@ -26,11 +26,12 @@ cleanup_update() {
 	[ "$LOCK_HELD" -eq 1 ] && rm -rf "$LOCK_DIR"
 	rm -f "$TEMP_DIR/china-ip-"*.tmp "$TEMP_DIR/china-ip-"*.raw "$TEMP_DIR/china-ip-"*.valid \
 		"$TEMP_DIR/china-ip-"*.list "$TEMP_DIR/china-ip-"*.nft "$TEMP_DIR/china-ip-"*.apply \
-		"$TEMP_DIR/china-ip-"*.error "$TEMP_DIR/china-ip-"*.bad
+		"$TEMP_DIR/china-ip-"*.error "$TEMP_DIR/china-ip-"*-error "$TEMP_DIR/china-ip-"*.bad
 }
 
 prepare_files
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+	[ -s "$LOCK_DIR/pid" ] || sleep 1
 	lock_pid=$(cat "$LOCK_DIR/pid" 2>/dev/null || true)
 	if [ -n "$lock_pid" ] && kill -0 "$lock_pid" 2>/dev/null; then
 		log_update "Update already running."
@@ -98,8 +99,15 @@ download_list() {
 	local url
 
 	for url in "$primary" "$proxy" "$jsdelivr"; do
+		case "$url" in
+			http://*|https://*) ;;
+			*)
+				log_update "$family list URL must use HTTP or HTTPS: $url"
+				continue
+				;;
+		esac
 		log_update "Download $family list: $url"
-		if ! curl -fL --connect-timeout 15 --max-time 120 --silent --show-error "$url" -o "$output" 2>"$curl_log"; then
+		if ! curl -fL --proto '=http,https' --proto-redir '=http,https' --connect-timeout 15 --max-time 120 --silent --show-error "$url" -o "$output" 2>"$curl_log"; then
 			log_update "$family download failed from $url: $(first_line "$curl_log")"
 			continue
 		fi

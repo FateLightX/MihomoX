@@ -3,7 +3,7 @@
 . "$IPKG_INSTROOT/etc/mihomox/scripts/include.sh"
 
 # check mihomox.config.init
-init=$(uci -q get mihomox.config.init); [ -z "$init" ] && return
+init=$(uci -q get mihomox.config.init); [ -z "$init" ] && exit 0
 
 # fill missing credentials with the fixed default
 ensure_credentials || exit 1
