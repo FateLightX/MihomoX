@@ -4,7 +4,7 @@ set -eu
 
 DL_DIR=""
 OUTPUT_DIR=""
-ZASHBOARD_URL="${ZASHBOARD_URL:-https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip}"
+ZASHBOARD_URL="${ZASHBOARD_URL:-https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip}"
 EXPECTED_SHA256="${ZASHBOARD_SHA256:-}"
 EXTRACT_DIR=""
 DOWNLOAD_TMP=""

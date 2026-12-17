@@ -65,7 +65,7 @@ MihomoX 是运行在 OpenWrt 上的 Mihomo 透明代理 LuCI 服务：
 | 项目 | 已验证版本 | 本地处理 |
 | --- | --- | --- |
 | Mihomo Alpha | `69c16319b12d10ec1ed05eefca3a482357f5ffbb` | `fetch_mihomo.sh` 构建时动态解析最新 Alpha；配置/API 审计以官方源码为准 |
-| Zashboard | `v3.30.0`，`dist.zip` SHA256 `1f91c014e61e768240a86ad0a9bd565b247ec5a0e26b125fb5d19076682905b7` | 默认跟随 `releases/latest/download/dist.zip`，构建时解析并校验发布资产 SHA256 |
+| Zashboard | `Starfie1d1272/zashboard` `v3.31.0`，`dist.zip` SHA256 `f5f1c4556bf8173ab5cc9618eedee76167cdaadd659dbbb90b45d6fb4928eaea` | 默认跟随 `Starfie1d1272/zashboard` 的 `releases/latest/download/dist.zip`，构建时解析并校验发布资产 SHA256 |
 | 包版本 | `2026.10.31`，两个包 release 均为 1 | 发布日期变化时由 release workflow 自动写回；同日再发布时 release 加一 |
 
 重新查询：
@@ -73,7 +73,7 @@ MihomoX 是运行在 OpenWrt 上的 Mihomo 透明代理 LuCI 服务：
 ```sh
 git ls-remote https://github.com/MetaCubeX/mihomo.git refs/heads/Alpha
 curl -fsSL -o /dev/null -w '%{url_effective}\n' \
-  https://github.com/Zephyruso/zashboard/releases/latest
+  https://github.com/Starfie1d1272/zashboard/releases/latest
 ```
 
 Mihomo 兼容审计优先读取官方源码：

@@ -51,7 +51,10 @@ if "$FETCH_SCRIPT" \
 	exit 1
 fi
 
-grep -Eq '^ZASHBOARD_URL\?=https://github[.]com/Zephyruso/zashboard/releases/latest/download/dist[.]zip$' "$ROOT_DIR/mihomox/Makefile"
+grep -Eq '^ZASHBOARD_URL\?=https://github[.]com/Starfie1d1272/zashboard/releases/latest/download/dist[.]zip$' "$ROOT_DIR/mihomox/Makefile"
 grep -Eq '^ZASHBOARD_SHA256\?=($|[0-9a-f]{64})$' "$ROOT_DIR/mihomox/Makefile"
+grep -Fq 'ZASHBOARD_URL="https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip"' "$FETCH_SCRIPT" || \
+	grep -Fq '${ZASHBOARD_URL:-https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip}' "$FETCH_SCRIPT"
+grep -Fq "option 'ui_url' 'https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip'" "$ROOT_DIR/mihomox/files/mihomox.conf"
 
 echo "fetch Zashboard tests passed"

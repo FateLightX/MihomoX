@@ -68,6 +68,8 @@ if grep -q "network_test_fw_mark" "$CONFIG"; then
 	exit 1
 fi
 grep -q 'uci -q delete mihomox.routing.network_test_fw_mark' "$MIGRATE"
+grep -q "option 'ui_url' 'https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip'" "$CONFIG"
+grep -q 'mihomox.mixin.ui_url' "$MIGRATE"
 grep -q 'config_get_bool fast_reload "procd" "fast_reload" 1' "$INIT_SCRIPT"
 grep -q 'RUN_PROFILE_PATH="$TEMP_DIR/config.yaml"' "$INCLUDE_SCRIPT"
 grep -q 'CACHE_DB_PATH="$TEMP_DIR/cache.db"' "$INCLUDE_SCRIPT"

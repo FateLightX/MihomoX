@@ -292,6 +292,12 @@ ensure_windows_ncsi_fake_ip_filters || exit 1
 # Leave fake_ip_disable_mapping unset. An explicit value overrides subscriptions;
 # an absent value lets the core retain the subscription or its false default.
 
+# Zashboard moved to the maintained Starfie1d1272 fork. Follow it only when the
+# stored value is still the previous default; custom URLs are preserved.
+if [ "$(uci -q get mihomox.mixin.ui_url)" = "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip" ]; then
+	uci set mihomox.mixin.ui_url='https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip'
+fi
+
 # commit
 uci commit mihomox
 

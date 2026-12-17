@@ -135,4 +135,9 @@ assert.ok(
     'DNS mode must expose normal alongside redir-host and fake-ip'
 );
 
+// Zashboard moved to the maintained Starfie1d1272 fork.
+assert.ok(source.includes('https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip'), 'missing Zashboard preset');
+assert.ok(source.includes('https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist-no-fonts.zip'), 'missing Zashboard no-fonts preset');
+assert.ok(!source.includes('Zephyruso/zashboard'), 'old Zephyruso Zashboard URL must not remain');
+
 console.log('LuCI mixin tests passed');

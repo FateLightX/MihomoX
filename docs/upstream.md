@@ -10,7 +10,7 @@ MihomoX 不直接合并参考仓库，也不把参考源码复制进本仓库。
 | 参考源 | 本地目录 | 定位 | 当前审计版本 |
 | --- | --- | --- | --- |
 | [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `148bb6b3c8cc473abf6fc7a5b42070ea4e6e9330` |
-| [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) | 不保留克隆 | 面板资产权威源 | `v3.30.0` |
+| [Starfie1d1272/zashboard](https://github.com/Starfie1d1272/zashboard) | 不保留克隆 | 面板资产权威源（原 Zephyruso/zashboard 的维护延续） | `v3.31.0` |
 | [OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | `../OpenWrt-nikki` | 主要功能基础 | `2f47af5` |
 
 ## 同步流程
@@ -73,6 +73,25 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
 - 删除 Sniffer 默认忽略列表中的 `Mijia Cloud`。
 - 本轮只调整 `mihomox.conf` 新安装默认值与回归断言；不增加升级迁移，升级继续保留已有
   UCI 选择。
+
+## 2026-12-18：Zashboard 切换到 Starfie1d1272 维护分支
+
+- 原 `Zephyruso/zashboard` 最后发布为 `v3.30.0`（2026-10-29）。用户指定的
+  `Starfie1d1272/zashboard` 是 README 写明的独立维护延续，2026-12-14 发布 `v3.31.0`；
+  资产为 `dist.zip`（9,588,893 字节，SHA256
+  `f5f1c4556bf8173ab5cc9618eedee76167cdaadd659dbbb90b45d6fb4928eaea`）与
+  `dist-no-fonts.zip`（2,901,057 字节，SHA256
+  `6d3a63d839290e624265b1846931f44eb9f3ecc9f53101551bf6d2ee7f09cc02`）。
+- 切换位置：`mihomox/Makefile` 的 `ZASHBOARD_URL`、`fetch_zashboard.sh` 默认 URL、
+  `mihomox.conf` 的 `ui_url`、LuCI 的 UI Url 预设。构建期仍解析 `releases/latest` 并读取
+  `expanded_assets` 中的 sha256 字段，不固定版本。
+- LuCI 预设：`Zephyruso` 独有的 `dist-cdn-fonts.zip` 移除，改为新仓库提供的
+  `dist-no-fonts.zip`（Zashboard (No Fonts)）。
+- 迁移：`migrate.sh` 仅在 `ui_url` 仍是旧默认
+  `https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip` 时改为新默认；
+  自定义 URL 不动。
+- 实测：`fetch_zashboard.sh` 对新仓库默认 URL 解析到 `v3.31.0`、SHA256 校验通过、解压得到
+  `index.html` 与 `assets/app.js`。
 
 ## 2026-12-13：Nikki 1.27.0 同步与四项修复移植
 
