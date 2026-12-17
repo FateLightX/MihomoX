@@ -9,7 +9,7 @@ MihomoX 不直接合并参考仓库，也不把参考源码复制进本仓库。
 
 | 参考源 | 本地目录 | 定位 | 当前审计版本 |
 | --- | --- | --- | --- |
-| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0` |
+| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `148bb6b3c8cc473abf6fc7a5b42070ea4e6e9330` |
 | [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) | 不保留克隆 | 面板资产权威源 | `v3.30.0` |
 | [OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | `../OpenWrt-nikki` | 主要功能基础 | `2f47af5` |
 
@@ -30,6 +30,37 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
 
 同步后检查 `旧版本..新版本` 的提交、文件和实际行为。只有符合
 [移植边界](../PORTING.md#2-参考来源) 的变化才进入 MihomoX；禁止整目录覆盖。
+
+## 2026-12-18 上游同步与 Alpha 兼容复核
+
+- MihomoX 由 `fe247ae9` 快进至 `5b135012`，仅包含 `v2026.12.16` 的包版本提交。
+  没有覆盖本地改动，也没有手动修改版本、提交或推送。
+- OpenWrt-nikki 主分支仍为 `2f47af5`（v1.27.0），没有新增待移植提交。
+- openwrt-clashoo 主分支仍为 `f88bdea`。补审上次记录的 `0bff215..f88bdea` 两个提交，
+  分别为稳定版内核更新至 v1.19.35 和规则数据刷新。MihomoX 独立解析 Alpha 资产，
+  中国大陆 IP 列表有自己的更新流程，不复制 Clashoo 的核心版本或规则文件。
+- 官方 Alpha 由 `af0c8cd6` 前进至 `148bb6b3`，共 9 个提交。变更未触及
+  `config/config.go` 或 `constant/`，现有 UCI/LuCI 混入映射和透明代理入口无需适配。
+  - `1ca3a688`、`92395ca6`、`d14c0b3d`、`3b5380ea` 更新 Mieru、LZ4 和
+    SevenZip 依赖，随新内核获得，不修改本项目资源下载链。
+  - `1c0a2ef6` 新增 Tailscale 节点级 `advertise-tags`，继续由订阅或 YAML 提供。
+  - `57233cc1` 为代理组测速 API 增加可选查询参数 `keep-fixed=true`，默认行为保持不变。
+    MihomoX 没有专用代理组测速调用，通用 API 转发无需适配。
+  - `89c812ba` 修复 macOS 进程路径探测，不影响 OpenWrt。
+  - `fb87c1a2` 新增 `mihomo yq` 子命令，原有 `-v`、`-t` 和启动参数路径保留。
+    本轮保留独立 `yq` 依赖及现有调用，兼容用户保留的旧内核和自定义内核。
+  - `148bb6b3` 新增 Sudoku v2（tsudoku），配置仍使用 `type: sudoku`，出站通过
+    `server-key` 选择 v2。这些是节点与自定义 listener 字段，不增加静态 LuCI 表单。
+    同时移除了 Sudoku 的 `padding-min` / `padding-max`，改用取值为 0–1 的
+    `padding-rate`。使用旧字段的订阅需要提供方调整，MihomoX 不擅自转换节点参数。
+- 现有构建脚本已解析到 `mihomo-linux-amd64-v1-alpha-148bb6b.gz`，无需固定新版本。
+  此项验证不代表已经重新构建安装包或更新设备运行中的内核。
+- Zashboard latest 仍为 `v3.30.0`，`dist.zip` 上游 SHA256 仍为
+  `1f91c014e61e768240a86ad0a9bd565b247ec5a0e26b125fb5d19076682905b7`。
+- 结论为本轮无需移植功能代码。`./tests/run.sh` 全部通过。官方 darwin-amd64-v1
+  `alpha-148bb6b` 二进制通过上游资产 SHA256 校验，`-v`、`mihomo yq` 和含 TUN mips、
+  IPv4/IPv6 Fake-IP、三协议嗅探及 standard GeoData 加载器的离线 `-t` 预检通过。
+  未进行 OpenWrt SDK 交叉编译、Linux 真机升级或网络转发验证。
 
 ## 2026-12-14：Fake-IP 回环域名默认值整理
 
