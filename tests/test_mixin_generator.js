@@ -28,7 +28,6 @@ const expectedMappings = [
     "config['tun']['congestion-controller'] = uci.get('mihomox', 'mixin', 'tun_congestion_controller');",
     "config['tun']['udp-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'tun_udp_timeout'));",
     "config['tun']['icmp-timeout'] = uci_int(uci.get('mihomox', 'mixin', 'tun_icmp_timeout'));",
-    "config['tun']['endpoint-independent-nat'] = uci_bool(uci.get('mihomox', 'mixin', 'tun_endpoint_independent_nat'));",
     "config['skip-auth-prefixes'] = uci_array(uci.get('mihomox', 'mixin', 'skip_auth_prefixes'));",
     "config['tls']['client-auth-type'] = uci.get('mihomox', 'mixin', 'api_client_auth_type');",
     "config['tls']['client-auth-cert'] = uci.get('mihomox', 'mixin', 'api_client_auth_cert');",
@@ -45,6 +44,7 @@ const expectedMappings = [
 for (const mapping of expectedMappings) {
     assertContains(mapping, `missing mixin mapping: ${mapping}`);
 }
+assert.ok(!source.includes('endpoint-independent-nat'), 'removed endpoint-independent NAT must not be generated');
 
 assert.ok(!source.includes("['port'] = uci_array(section.port)"), 'sniffer must not emit the obsolete port key');
 assert.ok(!source.includes('tun_dns_mode'), 'TUN dns-mode must not be emitted: it is inert on OpenWrt');

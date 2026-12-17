@@ -105,9 +105,14 @@ assert.ok(
     /'tun_congestion_controller'[\s\S]{0,420}o\.value\('bbr3'/.test(source),
     'TUN congestion controller must expose bbr3'
 );
-for (const key of ['tun_udp_timeout', 'tun_icmp_timeout', 'tun_endpoint_independent_nat']) {
+for (const key of ['tun_udp_timeout', 'tun_icmp_timeout']) {
     assert.ok(source.includes(`'${key}'`), `missing TUN option: ${key}`);
 }
+assert.ok(!source.includes("'tun_endpoint_independent_nat'"), 'endpoint-independent NAT must not be exposed without a current consumer');
+assert.ok(
+    /'tun_gso_max_size'[\s\S]{0,180}depends\(\{ 'tun_stack': 'gvisor', 'tun_gso': '1' \}\)/.test(source),
+    'GSO max size must be limited to gVisor with GSO enabled'
+);
 assert.ok(source.includes("'inbound_tfo'"), 'missing inbound-tfo option');
 assert.ok(source.includes("'inbound_mptcp'"), 'missing inbound-mptcp option');
 assert.ok(

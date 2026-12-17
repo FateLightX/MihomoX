@@ -57,6 +57,9 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
   此项验证不代表已经重新构建安装包或更新设备运行中的内核。
 - Zashboard latest 仍为 `v3.30.0`，`dist.zip` 上游 SHA256 仍为
   `1f91c014e61e768240a86ad0a9bd565b247ec5a0e26b125fb5d19076682905b7`。
+- 复核 TUN 配置消费链时确认 `endpoint-independent-nat` 在当前 sing-tun/mipstack
+  没有消费者，已从当前 LuCI 和 mixin 生成链移除；旧安装中的 UCI 值保留但不再输出。
+  `gso-max-size` 仍由 gVisor 路径使用，因此保留并限制为 gVisor 栈显示。
 - 结论为本轮无需移植功能代码。`./tests/run.sh` 全部通过。官方 darwin-amd64-v1
   `alpha-148bb6b` 二进制通过上游资产 SHA256 校验，`-v`、`mihomo yq` 和含 TUN mips、
   IPv4/IPv6 Fake-IP、三协议嗅探及 standard GeoData 加载器的离线 `-t` 预检通过。

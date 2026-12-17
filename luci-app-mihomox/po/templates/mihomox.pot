@@ -1496,14 +1496,6 @@ msgid "ICMP Timeout"
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Endpoint Independent NAT"
-msgstr ""
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Keeps NAT mapping stable for game consoles."
-msgstr ""
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Normal"
 msgstr ""
 

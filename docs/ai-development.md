@@ -102,8 +102,9 @@ Mihomo 兼容审计优先读取官方源码：
 - TUN `dns-mode` 不再暴露：sing-tun 只在 systemd-resolved（OpenWrt 没有）或
   `auto-redirect` 的 `hijack` 规则里使用它，而 MihomoX 强制关闭 `auto-route`/`auto-redirect`
   并由 `hijack.ut` 自己的 nft 链做 DNS 劫持。UCI 里残留的 `tun_dns_mode` 不再生成配置。
-- TUN 新增 `congestion-controller`（仅 mips 栈）、`udp-timeout`、`icmp-timeout`、
-  `endpoint-independent-nat`；`mihomo -t` 已在 Alpha `8fd7667` 上验证。
+- TUN 配置面提供 `congestion-controller`（仅 mips 栈）、`udp-timeout` 和 `icmp-timeout`；
+  `endpoint-independent-nat` 虽被旧版本解析过，但当前 sing-tun/mipstack 没有消费点，
+  已从 LuCI 和 mixin 生成链移除。升级时保留旧 UCI 字段，但不再写入运行配置。
 - 其余 Alpha 选项：`inbound-mptcp` 必须先在生成阶段检查
   `/proc/sys/net/mptcp/enabled` 存在且为 `1`，否则无 `CONFIG_MPTCP` 的内核会让监听启动失败；
   `geosite-matcher`、`dns.listen-routing-mark`、`experimental.dialer-ip4p-convert` 直接映射。

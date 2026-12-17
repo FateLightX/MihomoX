@@ -1502,14 +1502,6 @@ msgid "ICMP Timeout"
 msgstr "ICMP 逾時"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Endpoint Independent NAT"
-msgstr "端點無關 NAT"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Keeps NAT mapping stable for game consoles."
-msgstr "讓遊戲機的 NAT 對應保持穩定。"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Normal"
 msgstr "一般模式"
 

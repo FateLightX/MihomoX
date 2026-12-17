@@ -520,6 +520,7 @@ return view.extend({
         o = s.taboption('tun', form.Value, 'tun_gso_max_size', _('GSO Max Size'));
         o.datatype = 'uinteger';
         o.placeholder = _('Unmodified');
+        o.depends({ 'tun_stack': 'gvisor', 'tun_gso': '1' });
 
         o = s.taboption('tun', form.Value, 'tun_udp_timeout', _('UDP Timeout'));
         o.datatype = 'uinteger';
@@ -530,13 +531,6 @@ return view.extend({
         o.datatype = 'uinteger';
         o.placeholder = _('Unmodified');
         o.description = _('Seconds.');
-
-        o = s.taboption('tun', form.ListValue, 'tun_endpoint_independent_nat', _('Endpoint Independent NAT'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
-        o.description = _('Keeps NAT mapping stable for game consoles.');
 
         o = s.taboption('tun', form.Flag, 'tun_dns_hijack', _('Overwrite DNS Hijack'));
         o.rmempty = false;
