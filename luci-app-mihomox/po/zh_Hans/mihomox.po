@@ -50,6 +50,10 @@ msgstr "全部端口"
 msgid "Allow Lan"
 msgstr "允许局域网访问"
 
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:386
+msgid "Allow All"
+msgstr "全部允许"
+
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:281
 msgid "Allow Mode"
 msgstr "白名单模式"
@@ -248,8 +252,8 @@ msgid "Disable Loopback Detector"
 msgstr "禁用回环检测"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:81
-msgid "Disable TCP Keep Alive"
-msgstr "禁用 TCP Keep Alive"
+msgid "TCP Keep Alive"
+msgstr "TCP Keep Alive"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:296
 msgid "DoH Prefer HTTP/3"
@@ -647,12 +651,11 @@ msgstr "覆盖 DNS 劫持"
 msgid "Overwrite Destination"
 msgstr "将嗅探结果作为连接目标"
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:270
-msgid "Only when the profile has no filter settings"
-msgstr "仅当配置文件未设置过滤列表和模式时"
-
 msgid "Overwrite Fake-IP Filter"
 msgstr "覆盖 Fake-IP 过滤列表"
+
+msgid "Only applies the list when the profile has no Fake-IP filter settings."
+msgstr "仅当配置文件未设置 Fake-IP 过滤相关配置时应用该列表。"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:420
 msgid "Overwrite Force Sniff Domain Name"
@@ -961,8 +964,8 @@ msgstr "UI 名称"
 msgid "UI Path"
 msgstr "UI 路径"
 
-msgid "Disable Fake-IP Mapping"
-msgstr "禁用 Fake-IP 映射"
+msgid "Fake-IP Mapping"
+msgstr "Fake-IP 映射"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:103
 msgid "UI Url"
@@ -1364,8 +1367,8 @@ msgstr "相对 UI 路径必须位于 Mihomo 主目录内。"
 msgid "UI Path must stay within Mihomo home or Safe Paths."
 msgstr "UI 路径必须位于 Mihomo 主目录或安全路径内。"
 
-msgid "Prevents filtered real-IP responses from being mapped back to their domain names."
-msgstr "过滤后返回真实 IP 时，不将其反向映射为域名。"
+msgid "Controls whether filtered real-IP responses are mapped back to their domain names."
+msgstr "控制过滤后的真实 IP 响应是否反向映射为域名。"
 
 msgid "Read failed"
 msgstr "读取失败"

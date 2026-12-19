@@ -38,11 +38,9 @@ grep -q "list 'fake_ip_filters' 'www.msftconnecttest.com'" "$CONFIG"
 grep -q "list 'fake_ip_filters' 'localhost.ptlogin2.qq.com'" "$CONFIG"
 grep -q "list 'fake_ip_filters' 'localhost.sec.qq.com'" "$CONFIG"
 grep -q "list 'fake_ip_filters' 'localhost.ptlogin2.weixin.qq.com'" "$CONFIG"
+grep -q "option 'fake_ip_disable_mapping' '0'" "$CONFIG"
 grep -q "option 'hosts' '0'" "$CONFIG"
-if grep -q "option 'dns_direct_nameserver_follow_policy'" "$CONFIG"; then
-	echo "new installs must inherit the profile's direct DNS policy" >&2
-	exit 1
-fi
+grep -q "option 'dns_direct_nameserver_follow_policy' '0'" "$CONFIG"
 grep -q "option 'sniffer' '1'" "$CONFIG"
 grep -q "option 'sniffer_sniff_dns_mapping' '1'" "$CONFIG"
 grep -q "option 'sniffer_ignore_domain_name' '1'" "$CONFIG"
@@ -145,6 +143,10 @@ END { if (in_sniff) finish_block(); exit !(http && tls && quic) }
 ' "$CONFIG"
 
 grep -q 'mihomox.mixin.fake_ip6_range=fc00::/18' "$MIGRATE"
+grep -q 'mihomox.mixin.fake_ip_filter=auto' "$MIGRATE"
+grep -q 'mihomox.mixin.fake_ip_disable_mapping=0' "$MIGRATE"
+grep -q 'mihomox.mixin.dns_direct_nameserver_follow_policy=0' "$MIGRATE"
+grep -q 'mihomox.mixin.dns_cache_algorithm=arc' "$MIGRATE"
 # Apply the actual ECN migration twice, including an explicit user choice.
 ecn_migration=$(sed -n '/^if .*env_disable_quic_go_ecn/,/^fi/p' "$MIGRATE")
 uci() {
@@ -160,6 +162,82 @@ eval "$ecn_migration"
 ecn=0
 eval "$ecn_migration"
 [ "$ecn" = 0 ]
+
+# Apply the Fake-IP filter override migration: absent or 0 becomes auto.
+fake_ip_filter_migration=$(sed -n '/^# The Fake-IP filter override/,/^esac$/p' "$MIGRATE")
+(
+	fake_ip_filter=
+	uci() {
+		case "$*" in
+			'-q get mihomox.mixin.fake_ip_filter') printf '%s\n' "$fake_ip_filter" ;;
+			'set mihomox.mixin.fake_ip_filter=auto') fake_ip_filter=auto ;;
+			*) return 1 ;;
+		esac
+	}
+	eval "$fake_ip_filter_migration"
+	[ "$fake_ip_filter" = auto ]
+	fake_ip_filter=0
+	eval "$fake_ip_filter_migration"
+	[ "$fake_ip_filter" = auto ]
+	fake_ip_filter=1
+	eval "$fake_ip_filter_migration"
+	[ "$fake_ip_filter" = 1 ]
+)
+
+# Default Fake-IP mapping only when the stored value is missing.
+fake_ip_disable_mapping_migration=$(sed -n '/^# Fake-IP mapping is now/,/^fi$/p' "$MIGRATE")
+(
+	fake_ip_disable_mapping_setting=
+	uci() {
+		case "$*" in
+			'-q get mihomox.mixin.fake_ip_disable_mapping') printf '%s\n' "$fake_ip_disable_mapping_setting" ;;
+			'set mihomox.mixin.fake_ip_disable_mapping=0') fake_ip_disable_mapping_setting=0 ;;
+			*) return 1 ;;
+		esac
+	}
+	eval "$fake_ip_disable_mapping_migration"
+	[ "$fake_ip_disable_mapping_setting" = 0 ]
+	fake_ip_disable_mapping_setting=1
+	eval "$fake_ip_disable_mapping_migration"
+	[ "$fake_ip_disable_mapping_setting" = 1 ]
+)
+
+# Default the direct nameserver follow policy only when the stored value is missing.
+dns_direct_nameserver_follow_policy_migration=$(sed -n '/^# Direct nameserver follow policy is now/,/^fi$/p' "$MIGRATE")
+(
+	dns_direct_nameserver_follow_policy_setting=
+	uci() {
+		case "$*" in
+			'-q get mihomox.mixin.dns_direct_nameserver_follow_policy') printf '%s\n' "$dns_direct_nameserver_follow_policy_setting" ;;
+			'set mihomox.mixin.dns_direct_nameserver_follow_policy=0') dns_direct_nameserver_follow_policy_setting=0 ;;
+			*) return 1 ;;
+		esac
+	}
+	eval "$dns_direct_nameserver_follow_policy_migration"
+	[ "$dns_direct_nameserver_follow_policy_setting" = 0 ]
+	dns_direct_nameserver_follow_policy_setting=1
+	eval "$dns_direct_nameserver_follow_policy_migration"
+	[ "$dns_direct_nameserver_follow_policy_setting" = 1 ]
+)
+
+# Default the DNS cache algorithm to ARC only when the option is missing.
+dns_cache_algorithm_migration=$(sed -n '/^# Default the DNS cache algorithm/,/^fi$/p' "$MIGRATE")
+(
+	dns_cache_algorithm_setting=
+	uci() {
+		case "$*" in
+			'-q get mihomox.mixin.dns_cache_algorithm') printf '%s\n' "$dns_cache_algorithm_setting" ;;
+			'set mihomox.mixin.dns_cache_algorithm=arc') dns_cache_algorithm_setting=arc ;;
+			*) return 1 ;;
+		esac
+	}
+	eval "$dns_cache_algorithm_migration"
+	[ "$dns_cache_algorithm_setting" = arc ]
+	dns_cache_algorithm_setting=lru
+	eval "$dns_cache_algorithm_migration"
+	[ "$dns_cache_algorithm_setting" = lru ]
+)
+
 grep -q 'prune_missing_fake_ip_rule_sets' "$INIT_SCRIPT"
 grep -q 'TRIM_LOGS_SH="$SH_DIR/trim_logs.sh"' "$INCLUDE_SCRIPT"
 grep -q 'files/scripts/trim_logs.sh' "$ROOT_DIR/mihomox/Makefile"

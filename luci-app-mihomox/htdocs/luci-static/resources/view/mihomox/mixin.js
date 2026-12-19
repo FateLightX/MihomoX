@@ -251,14 +251,22 @@ return view.extend({
 
         o = s.taboption('general', form.ListValue, 'outbound_interface', _('Outbound Interface'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.placeholder = _('Auto');
 
+        const storedOutboundInterface = String(uci.get('mihomox', 'mixin', 'outbound_interface') || '');
+        let hasStoredOutboundInterface = false;
         for (const network of networks) {
-            if (network.getName() === 'loopback') {
+            const networkName = network.getName();
+            if (networkName === 'loopback') {
                 continue;
             }
-            o.value(network.getName());
+            o.value(networkName);
+            if (networkName === storedOutboundInterface) {
+                hasStoredOutboundInterface = true;
+            }
         }
+        if (storedOutboundInterface && !hasStoredOutboundInterface)
+            o.value(storedOutboundInterface);
 
         o = s.taboption('general', form.ListValue, 'ipv6', 'IPv6');
         o.optional = true;
@@ -278,20 +286,21 @@ return view.extend({
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
-        o = s.taboption('general', form.ListValue, 'disable_tcp_keep_alive', _('Disable TCP Keep Alive'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
+        o = s.taboption('general', form.ListValue, 'disable_tcp_keep_alive', _('TCP Keep Alive'));
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
+        o.value('0', _('Enable'));
+        o.value('1', _('Disable'));
 
         o = s.taboption('general', form.Value, 'tcp_keep_alive_idle', _('TCP Keep Alive Idle'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '15';
         o.description = _('Seconds.');
 
         o = s.taboption('general', form.Value, 'tcp_keep_alive_interval', _('TCP Keep Alive Interval'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '15';
         o.description = _('Seconds.');
 
         s.tab('external_control', _('External Control Config'));
@@ -328,24 +337,20 @@ return view.extend({
         apiTlsListenOption = s.taboption('external_control', form.Value, 'api_tls_listen', _('API TLS Listen'));
         o = apiTlsListenOption;
         o.datatype = 'ipaddrport(1)';
-        o.placeholder = _('Unmodified');
         o.validate = validateTLSBundle;
 
         apiTlsCertOption = s.taboption('external_control', form.Value, 'api_tls_cert', _('API TLS Cert'));
         o = apiTlsCertOption;
-        o.placeholder = _('Unmodified');
         o.datatype = 'file';
         o.validate = validateTLSBundle;
 
         apiTlsKeyOption = s.taboption('external_control', form.Value, 'api_tls_key', _('API TLS Key'));
         o = apiTlsKeyOption;
-        o.placeholder = _('Unmodified');
         o.datatype = 'file';
         o.validate = validateTLSBundle;
 
         apiTlsEchKeyOption = s.taboption('external_control', form.Value, 'api_tls_ech_key', _('API TLS ECH Key'));
         o = apiTlsEchKeyOption;
-        o.placeholder = _('Unmodified');
         o.datatype = 'file';
         o.validate = validateTLSBundle;
 
@@ -359,7 +364,6 @@ return view.extend({
         o.description = _('Require a client certificate for the TLS API listener.');
 
         o = s.taboption('external_control', form.Value, 'api_client_auth_cert', _('API Client Auth Cert'));
-        o.placeholder = _('Unmodified');
         o.datatype = 'file';
         o.description = _('CA certificate used to verify client certificates.');
 
@@ -383,20 +387,19 @@ return view.extend({
 
         o = s.taboption('inbound', form.Value, 'bind_address', _('Bind Address'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.placeholder = '*';
         o.description = _('Only applies when Allow Lan is enabled; use * for all addresses.');
         o.depends('allow_lan', '1');
 
         o = s.taboption('inbound', form.DynamicList, 'lan_allowed_ips', _('LAN Allowed IPs'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.placeholder = _('Allow All');
         o.datatype = 'cidr';
         o.description = _('Only applies when Allow Lan is enabled.');
         o.depends('allow_lan', '1');
 
         o = s.taboption('inbound', form.DynamicList, 'lan_disallowed_ips', _('LAN Disallowed IPs'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
         o.datatype = 'cidr';
         o.description = _('Deny entries take precedence over allowed entries.');
         o.depends('allow_lan', '1');
@@ -468,8 +471,9 @@ return view.extend({
         o.value('mips', 'Mips');
 
         o = s.taboption('tun', form.ListValue, 'tun_congestion_controller', _('Congestion Controller'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'cubic';
         o.value('cubic');
         o.value('reno');
         o.value('bbr');
@@ -478,11 +482,12 @@ return view.extend({
 
         o = s.taboption('tun', form.Value, 'tun_mtu', _('MTU'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '9000';
 
         o = s.taboption('tun', form.ListValue, 'tun_gso', _('GSO'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -493,12 +498,12 @@ return view.extend({
 
         o = s.taboption('tun', form.Value, 'tun_udp_timeout', _('UDP Timeout'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '300';
         o.description = _('Seconds.');
 
         o = s.taboption('tun', form.Value, 'tun_icmp_timeout', _('ICMP Timeout'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '10';
         o.description = _('Seconds.');
 
         o = s.taboption('tun', form.Flag, 'tun_dns_hijack', _('Overwrite DNS Hijack'));
@@ -519,26 +524,28 @@ return view.extend({
         o.value('1', _('Enable'));
 
         o = s.taboption('dns', form.ListValue, 'dns_cache_algorithm', _('DNS Cache Algorithm'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'arc';
         o.value('lru', _('Least Recently Used (LRU)'));
         o.value('arc', _('Adaptive Replacement Cache (ARC)'));
 
         o = s.taboption('dns', form.Value, 'dns_cache_max_size', _('DNS Cache Max Size'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.placeholder = '4096';
         o.datatype = 'uinteger';
         o.description = _('Maximum cached DNS entries; blank leaves Mihomo unchanged, default is 4096.');
 
         o = s.taboption('dns', form.Value, 'dns_ipv6_timeout', _('IPv6 Query Timeout (ms)'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.placeholder = '100';
         o.datatype = 'uinteger';
         o.description = _('Time to wait for an AAAA response during dual-stack DNS queries.');
 
         o = s.taboption('dns', form.ListValue, 'dns_fallback_lazy_query', _('Lazy Fallback Query'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
         o.description = _('Check the primary result before sending a fallback query.');
@@ -549,7 +556,7 @@ return view.extend({
 
         o = s.taboption('dns', form.Value, 'dns_listen_routing_mark', _('Listen Routing Mark'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '0';
         o.description = _('fwmark applied to the DNS listener socket (Linux).');
 
         o = s.taboption('dns', form.ListValue, 'dns_ipv6', 'IPv6');
@@ -575,14 +582,15 @@ return view.extend({
 
         o = s.taboption('dns', form.Value, 'fake_ip_ttl', _('Fake-IP TTL'));
         o.datatype = 'uinteger';
-        o.placeholder = _('Unmodified');
+        o.placeholder = '1';
 
         o = s.taboption('dns', form.ListValue, 'fake_ip_filter', _('Overwrite Fake-IP Filter'));
         o.rmempty = false;
+        o.optional = false;
         o.default = 'auto';
-        o.value('0', _('Unmodified'));
-        o.value('auto', _('Only when the profile has no filter settings'));
+        o.value('auto', _('Auto'));
         o.value('1', _('Enable'));
+        o.description = _('Only applies the list when the profile has no Fake-IP filter settings.');
 
         o = s.taboption('dns', form.DynamicList, 'fake_ip_filters', _('Edit Fake-IP Filters'));
         o.retain = true;
@@ -603,42 +611,48 @@ return view.extend({
         o.value('whitelist', _('Allow Mode'));
         o.value('rule', _('Rule Mode'));
 
-        o = s.taboption('dns', form.ListValue, 'fake_ip_disable_mapping', _('Disable Fake-IP Mapping'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o = s.taboption('dns', form.ListValue, 'fake_ip_disable_mapping', _('Fake-IP Mapping'));
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.depends('dns_mode', 'fake-ip');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
-        o.description = _('Prevents filtered real-IP responses from being mapped back to their domain names.');
+        o.value('0', _('Enable'));
+        o.value('1', _('Disable'));
+        o.description = _('Controls whether filtered real-IP responses are mapped back to their domain names.');
 
         o = s.taboption('dns', form.ListValue, 'fake_ip_cache', _('Fake-IP Cache'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('dns', form.ListValue, 'dns_respect_rules', _('Respect Rules'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
         o.description = _('Requires at least one proxy-server-nameserver in the final profile.');
 
         o = s.taboption('dns', form.ListValue, 'dns_doh_prefer_http3', _('DoH Prefer HTTP/3'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('dns', form.ListValue, 'dns_system_hosts', _('Use System Hosts'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('dns', form.ListValue, 'dns_hosts', _('Use Hosts'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -706,8 +720,9 @@ return view.extend({
         so = o.subsection.option(form.DynamicList, 'nameserver', _('Nameserver'));
 
         o = s.taboption('dns', form.ListValue, 'dns_direct_nameserver_follow_policy', _('Direct Nameserver Follow Policy'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '0';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -746,19 +761,18 @@ return view.extend({
         o.value('1', _('Enable'));
 
         o = s.taboption('sniffer', form.ListValue, 'sniffer_sniff_pure_ip', _('Sniff Pure IP'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('sniffer', form.DynamicList, 'sniffer_skip_src_addresses', _('Skip Source Addresses'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
         o.datatype = 'cidr';
 
         o = s.taboption('sniffer', form.DynamicList, 'sniffer_skip_dst_addresses', _('Skip Destination Addresses'));
         o.optional = true;
-        o.placeholder = _('Unmodified');
         o.datatype = 'cidr';
 
         o = s.taboption('sniffer', form.Flag, 'sniffer_force_domain_name', _('Overwrite Force Sniff Domain Name'));

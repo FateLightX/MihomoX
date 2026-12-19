@@ -157,4 +157,22 @@ ensure_windows_ncsi_fake_ip_filters
 [ "$FAKE_FILTERS" = custom.example ]
 [ "$ADD_LIST_COUNT" -eq 0 ]
 
+# Auto applies the UCI list only when the profile has no filters, so it also
+# needs the NCSI bypass entries in blacklist mode.
+FAKE_FILTER=auto
+FAKE_FILTERS='custom.example'
+ADD_LIST_COUNT=0
+ensure_windows_ncsi_fake_ip_filters
+[ "$FAKE_FILTERS" = 'custom.example dns.msftncsi.com www.msftncsi.com www.msftconnecttest.com' ]
+[ "$ADD_LIST_COUNT" -eq 3 ]
+
+# An empty mode falls back to the core's blacklist default.
+FAKE_FILTER=1
+FAKE_FILTER_MODE=
+FAKE_FILTERS='custom.example'
+ADD_LIST_COUNT=0
+ensure_windows_ncsi_fake_ip_filters
+[ "$FAKE_FILTERS" = 'custom.example dns.msftncsi.com www.msftncsi.com www.msftconnecttest.com' ]
+[ "$ADD_LIST_COUNT" -eq 3 ]
+
 echo 'credential and migration helper tests passed'

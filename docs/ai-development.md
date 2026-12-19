@@ -171,7 +171,7 @@ Zashboard 版本。
 | `mihomox/scripts/` | 编译期下载脚本 |
 | `luci-app-mihomox/htdocs/` | LuCI 页面和前端工具 |
 | `luci-app-mihomox/root/` | 菜单、ACL 和 rpcd ucode 后端 |
-| `luci-app-mihomox/po/` | POT、简中、繁中、俄语翻译 |
+| `luci-app-mihomox/po/` | POT、简中、繁中翻译 |
 | `tests/` | Shell、Node、LuCI、安全和发布回归测试 |
 
 ## 4. 开发循环

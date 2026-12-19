@@ -9,6 +9,13 @@ const source = fs.readFileSync(path.join(
     '../luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js'
 ), 'utf8');
 
+function optionBlock(option) {
+    const start = source.indexOf(`'${option}'`);
+    assert.ok(start >= 0, `missing LuCI option: ${option}`);
+    const next = source.indexOf('s.taboption(', start + 1);
+    return source.slice(start, next > start ? next : source.length);
+}
+
 for (const option of [
     'bind_address',
     'lan_allowed_ips',
@@ -21,6 +28,87 @@ for (const option of [
     'sniffer_skip_dst_addresses'
 ]) {
     assert.ok(source.includes(`'${option}'`), `missing LuCI option: ${option}`);
+}
+assert.ok(
+    /'outbound_interface'[\s\S]{0,180}o\.placeholder = _\('Auto'\);/.test(source),
+    'outbound interface placeholder must be Auto'
+);
+assert.ok(
+    optionBlock('outbound_interface').includes('o.value(storedOutboundInterface)'),
+    'outbound interface must preserve a stored interface missing from the current network list'
+);
+assert.ok(
+    /'disable_tcp_keep_alive'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = '0';/.test(source),
+    'disable_tcp_keep_alive must expose only Disable and Enable with Enable as default'
+);
+assert.ok(
+    optionBlock('disable_tcp_keep_alive').includes("_('TCP Keep Alive')") &&
+    optionBlock('disable_tcp_keep_alive').includes("o.value('0', _('Enable'))") &&
+    optionBlock('disable_tcp_keep_alive').includes("o.value('1', _('Disable'))"),
+    'disable_tcp_keep_alive must use positive TCP Keep Alive labels'
+);
+for (const option of ['tcp_keep_alive_idle', 'tcp_keep_alive_interval']) {
+    assert.ok(
+        new RegExp(`'${option}'[\\s\\S]{0,160}o\\.placeholder = '15';`).test(source),
+        `${option} placeholder must show the default 15 seconds`
+    );
+}
+assert.ok(
+    /'bind_address'[\s\S]{0,180}o\.placeholder = '\*';/.test(source),
+    'bind_address placeholder must show the default *'
+);
+assert.ok(
+    /'lan_allowed_ips'[\s\S]{0,180}o\.placeholder = _\('Allow All'\);/.test(source),
+    'lan_allowed_ips placeholder must show Allow All'
+);
+assert.ok(
+    /'tun_congestion_controller'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = 'cubic';/.test(source),
+    'tun_congestion_controller must expose four choices with cubic as default'
+);
+assert.ok(
+    /'tun_mtu'[\s\S]{0,160}o\.placeholder = '9000';/.test(source),
+    'tun_mtu placeholder must show the default 9000'
+);
+assert.ok(
+    /'tun_gso'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = '0';/.test(source),
+    'tun_gso must expose only Disable and Enable with Disable as default'
+);
+for (const [option, value] of Object.entries({ tun_udp_timeout: '300', tun_icmp_timeout: '10' })) {
+    assert.ok(
+        new RegExp(`'${option}'[\\s\\S]{0,160}o\\.placeholder = '${value}';`).test(source),
+        `${option} placeholder must show the default ${value} seconds`
+    );
+}
+assert.ok(
+    /'dns_cache_algorithm'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = 'arc';/.test(source),
+    'dns_cache_algorithm must expose only LRU and ARC with ARC as default'
+);
+assert.ok(
+    /'dns_cache_max_size'[\s\S]{0,160}o\.placeholder = '4096';/.test(source),
+    'dns_cache_max_size placeholder must show the default 4096'
+);
+assert.ok(
+    /'dns_ipv6_timeout'[\s\S]{0,160}o\.placeholder = '100';/.test(source),
+    'dns_ipv6_timeout placeholder must show the default 100 ms'
+);
+assert.ok(
+    /'dns_fallback_lazy_query'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = '0';/.test(source),
+    'dns_fallback_lazy_query must expose only Disable and Enable with Disable as default'
+);
+assert.ok(
+    /'dns_listen_routing_mark'[\s\S]{0,160}o\.placeholder = '0';/.test(source),
+    'dns_listen_routing_mark placeholder must show the default 0'
+);
+assert.ok(
+    /'fake_ip_ttl'[\s\S]{0,160}o\.placeholder = '1';/.test(source),
+    'fake_ip_ttl placeholder must show the default 1 second'
+);
+for (const option of ['lan_disallowed_ips', 'api_tls_listen', 'api_tls_cert', 'api_tls_key', 'api_tls_ech_key', 'api_client_auth_cert', 'sniffer_skip_src_addresses', 'sniffer_skip_dst_addresses']) {
+    const start = source.indexOf(`'${option}'`);
+    const next = source.indexOf('s.taboption(', start + 1);
+    const block = source.slice(start, next > start ? next : start + 500);
+    assert.ok(start >= 0, `missing LuCI option: ${option}`);
+    assert.ok(!block.includes("o.placeholder = _('Unmodified')"), `${option} must not show an Unmodified hint`);
 }
 
 for (const ruleType of [
@@ -76,14 +164,45 @@ assert.ok(
     'UI path validation must include configured Safe Paths'
 );
 assert.ok(
-    /'fake_ip_filter'[\s\S]{0,160}o\.default = 'auto';/.test(source),
+    /'fake_ip_filter'[\s\S]{0,160}o\.optional = false;[\s\S]{0,80}o\.default = 'auto';/.test(source),
     'fake_ip_filter LuCI default must match mihomox.conf (auto)'
 );
+assert.ok(
+    optionBlock('fake_ip_filter').includes("o.value('auto', _('Auto'))") &&
+    optionBlock('fake_ip_filter').includes("o.value('1', _('Enable'))") &&
+    !optionBlock('fake_ip_filter').includes("o.value('0'"),
+    'fake_ip_filter must expose only Auto and Enable, without an Unmodified choice'
+);
+assert.ok(
+    optionBlock('fake_ip_filter').includes("o.description = _('Only applies the list when the profile has no Fake-IP filter settings.')"),
+    'fake_ip_filter Auto behavior must be explained'
+);
+for (const [option, def] of Object.entries({
+    fake_ip_disable_mapping: '0',
+    fake_ip_cache: '0',
+    dns_respect_rules: '0',
+    dns_doh_prefer_http3: '0',
+    dns_system_hosts: '1',
+    dns_hosts: '1',
+    dns_direct_nameserver_follow_policy: '0',
+    sniffer_sniff_pure_ip: '1'
+})) {
+    assert.ok(
+        new RegExp(`'${option}'[\\s\\S]{0,240}o\\.rmempty = false;[\\s\\S]{0,80}o\\.optional = false;[\\s\\S]{0,80}o\\.default = '${def}';`).test(source),
+        `${option} must expose two choices with default ${def}`
+    );
+}
 assert.ok(
     /'fake_ip_disable_mapping'[\s\S]{0,260}depends\('dns_mode', 'fake-ip'\)/.test(source),
     'Fake-IP mapping option must only appear for Fake-IP mode'
 );
-assert.ok(source.includes("Prevents filtered real-IP responses from being mapped back to their domain names."), 'Fake-IP mapping description is missing');
+assert.ok(
+    optionBlock('fake_ip_disable_mapping').includes("_('Fake-IP Mapping')") &&
+    optionBlock('fake_ip_disable_mapping').includes("o.value('0', _('Enable'))") &&
+    optionBlock('fake_ip_disable_mapping').includes("o.value('1', _('Disable'))"),
+    'fake_ip_disable_mapping must use positive Fake-IP Mapping labels'
+);
+assert.ok(source.includes("Controls whether filtered real-IP responses are mapped back to their domain names."), 'Fake-IP mapping description is missing');
 assert.ok(source.includes("API TLS requires listen address, certificate and private key together."), 'TLS pair validation is missing');
 assert.ok(source.includes("mode === 'rule' ? validateFakeIPRule(value) : validateDomainPattern(value)"), 'Fake-IP mode-aware validation is missing');
 assert.ok(source.includes('so.validate = validatePolicyMatcher;'), 'DNS policy matcher validation is missing');

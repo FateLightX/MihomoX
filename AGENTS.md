@@ -42,7 +42,7 @@ git rev-list --left-right --count HEAD...@{upstream}
 - 公开安装脚本、Feed 和 CI 产物只覆盖 OpenWrt SNAPSHOT x86_64；扩展发布目标前先补
   对应 SDK 构建和验证，不要只修改声明。
 - rpcd ucode 兼容旧实现：外部命令参数逐项引用；布尔值和数字可能以字符串传入。
-- 用户可见字符串使用 `_()`，并同步 POT、简体中文、繁体中文和俄语 PO。
+- 用户可见字符串使用 `_()`，并同步 POT、简体中文和繁体中文 PO。
 - UCI 字段、Mihomo YAML 字段和 UI 名称不要凭语义猜测；先查生成链和上游格式。
 
 ### 默认透明代理

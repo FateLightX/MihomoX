@@ -15,10 +15,11 @@ MihomoX 不直接合并参考仓库，也不把参考源码复制进本仓库。
 
 ## 同步流程
 
-2026-11-22 复核 Alpha `100ff73a`。新装默认继承配置文件中的 hosts、直连 DNS
-策略和 Fake-IP 过滤设置。配置文件与自定义混入均未指定过滤列表或模式时，才使用本地
-名单。GeoData 默认加载器为 `memconservative`。升级保留已有 ECN 选择，认证迁移覆盖
-具名和匿名账户，凭据生成失败时停止启动。
+2026-11-22 复核 Alpha `100ff73a`。当时新装默认继承配置文件中的 hosts、直连 DNS
+策略和 Fake-IP 过滤设置；后续直连 DNS 策略与 Fake-IP 映射已改为显式 0/1 默认值。
+配置文件与自定义混入均未指定过滤列表或模式时，才使用本地名单。GeoData 默认加载器为
+`memconservative`。升级保留已有 ECN 选择，认证迁移覆盖具名和匿名账户，凭据生成失败时
+停止启动。
 
 同步前必须确认参考仓库工作区干净：
 
@@ -533,8 +534,7 @@ Release tag 规则同时改为“日期 + 递增序号”：tag 由 `scripts/rel
   （60 s 即被关）撑得更久，属源站 keep-alive 策略，不是断流。
 - 未暴露但可考虑的上游能力：`external-controller-cors`、`ntp`、`etag-support`、`global-ua`、
   `sub-rules`、`external-doh-server`、rule-provider 的 `header`/`path-in-bundle`/`inline`，
-  以及规则类型中缺少的 16 种。`dns.listen-routing-mark` 与
-  `external-controller-routing-mark` 继续按上一轮决策不暴露。
+  以及规则类型中缺少的 16 种。`external-controller-routing-mark` 继续按上一轮决策不暴露。
 - 未验证：nftables 重载对已建立连接的影响、tproxy/conntrack UDP 老化、TUN 栈真机行为，
   以及修复后 TUN 预检的真机拦截效果。
 - 本轮对应包版本统一更新为 `2026.9.1`，两个包的 release 保持 1。
@@ -572,7 +572,7 @@ Release tag 规则同时改为“日期 + 递增序号”：tag 由 `scripts/rel
 - Zashboard：默认改为 `releases/latest/download/dist.zip`，构建时解析发布位置并动态获取 SHA256；不再固定旧版本标签。
 - 实测 latest 为 `v3.24.0`，`dist.zip` SHA256 为 `5ba15d3388adf0483929970663053871c530312224dd6d13bdf396a7f517697b`；该值仅记录审计证据，不写回默认 Makefile，避免固定版本。
 - 默认 GeoData loader 调整为 `memconservative`，与当前核心默认值一致。
-- `external-controller-routing-mark` 和 `dns.listen-routing-mark` 属于可选能力，本轮未暴露到 UCI/LuCI；不影响现有面板和配置兼容。
+- `external-controller-routing-mark` 属于可选能力，本轮未暴露到 UCI/LuCI；`dns.listen-routing-mark` 已暴露。不影响现有面板和配置兼容。
 - 本轮对应包版本统一更新为 `2026.8.30`，两个包的 release 重置为 1。
 
 本轮未发现需要移植的 Mihomo API 破坏性变更。

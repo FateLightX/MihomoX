@@ -286,12 +286,28 @@ fi
 
 # since v1.26.3
 
-# Windows NCSI probes must bypass Fake-IP. Only update configurations that
-# overwrite the subscription filter; leaving it unset preserves that list.
+# The Fake-IP filter override no longer offers "unmodified"; treat absent or 0 as auto.
+case "$(uci -q get mihomox.mixin.fake_ip_filter)" in
+	''|0) uci set mihomox.mixin.fake_ip_filter=auto ;;
+esac
+
+# Windows NCSI probes must bypass Fake-IP. Update when the UCI list is applied
+# (forced overwrite or the auto fallback used when the profile has no filters).
 ensure_windows_ncsi_fake_ip_filters || exit 1
 
-# Leave fake_ip_disable_mapping unset. An explicit value overrides subscriptions;
-# an absent value lets the core retain the subscription or its false default.
+# Fake-IP mapping is now an explicit two-state option; default it to enabled (0)
+# for configurations that still inherit the subscription or rely on the core default.
+fake_ip_disable_mapping_setting=$(uci -q get mihomox.mixin.fake_ip_disable_mapping)
+if [ -z "$fake_ip_disable_mapping_setting" ]; then
+	uci set mihomox.mixin.fake_ip_disable_mapping=0
+fi
+
+# Direct nameserver follow policy is now an explicit two-state option; default it to disabled (0)
+# for configurations that still rely on the profile value.
+dns_direct_nameserver_follow_policy_setting=$(uci -q get mihomox.mixin.dns_direct_nameserver_follow_policy)
+if [ -z "$dns_direct_nameserver_follow_policy_setting" ]; then
+	uci set mihomox.mixin.dns_direct_nameserver_follow_policy=0
+fi
 
 # GeoX download URLs default to the jsDelivr release mirror; preserve custom URLs.
 [ -z "$(uci -q get mihomox.mixin.geosite_url)" ] && uci set mihomox.mixin.geosite_url='https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat'
@@ -315,6 +331,12 @@ if [ "$(uci -q get mihomox.proxy.china_ip6_url)" = "https://raw.githubuserconten
 fi
 if [ "$(uci -q get mihomox.proxy.china_ip_url)" = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt" ]; then
 	uci set mihomox.proxy.china_ip_url='https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list'
+fi
+
+# Default the DNS cache algorithm to ARC for configurations missing the option.
+dns_cache_algorithm_setting=$(uci -q get mihomox.mixin.dns_cache_algorithm)
+if [ -z "$dns_cache_algorithm_setting" ]; then
+	uci set mihomox.mixin.dns_cache_algorithm=arc
 fi
 
 # commit

@@ -43,6 +43,10 @@ msgstr ""
 msgid "Allow Lan"
 msgstr ""
 
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:386
+msgid "Allow All"
+msgstr ""
+
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:281
 msgid "Allow Mode"
 msgstr ""
@@ -241,7 +245,7 @@ msgid "Disable Loopback Detector"
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:81
-msgid "Disable TCP Keep Alive"
+msgid "TCP Keep Alive"
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:296
@@ -640,11 +644,11 @@ msgstr ""
 msgid "Overwrite Destination"
 msgstr ""
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:270
-msgid "Only when the profile has no filter settings"
+msgid "Overwrite Fake-IP Filter"
 msgstr ""
 
-msgid "Overwrite Fake-IP Filter"
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "Only applies the list when the profile has no Fake-IP filter settings."
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:420
@@ -955,7 +959,7 @@ msgid "UI Path"
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Disable Fake-IP Mapping"
+msgid "Fake-IP Mapping"
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:103
@@ -1358,7 +1362,7 @@ msgstr ""
 msgid "UI Path must stay within Mihomo home or Safe Paths."
 msgstr ""
 
-msgid "Prevents filtered real-IP responses from being mapped back to their domain names."
+msgid "Controls whether filtered real-IP responses are mapped back to their domain names."
 msgstr ""
 
 msgid "Read failed"

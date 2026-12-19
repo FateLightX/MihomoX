@@ -341,8 +341,14 @@ ensure_credentials() {
 ensure_windows_ncsi_fake_ip_filters() {
 	local domains domain
 
-	[ "$(uci -q get mihomox.mixin.fake_ip_filter)" = "1" ] || return 0
-	[ "$(uci -q get mihomox.mixin.fake_ip_filter_mode)" = "blacklist" ] || return 0
+	case "$(uci -q get mihomox.mixin.fake_ip_filter)" in
+		1|auto) ;;
+		*) return 0 ;;
+	esac
+	case "$(uci -q get mihomox.mixin.fake_ip_filter_mode)" in
+		''|blacklist) ;;
+		*) return 0 ;;
+	esac
 	domains=$(uci -q get mihomox.mixin.fake_ip_filters)
 	for domain in dns.msftncsi.com www.msftncsi.com www.msftconnecttest.com; do
 		case " $domains " in
