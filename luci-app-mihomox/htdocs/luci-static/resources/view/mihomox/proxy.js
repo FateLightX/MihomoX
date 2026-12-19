@@ -191,10 +191,7 @@ return view.extend({
         o = s.taboption('bypass', form.Flag, 'bypass_china_mainland_ip', _('Bypass China Mainland IP'));
         o.rmempty = false;
         o.default = o.enabled;
-
-        o = s.taboption('bypass', form.Flag, 'bypass_china_mainland_ip6', _('Bypass China Mainland IP6'));
-        o.rmempty = false;
-        o.default = o.enabled;
+        o.description = _('Applies to IPv4 and IPv6 mainland China ranges.');
 
         o = s.taboption('bypass', form.Flag, 'china_ip_update', _('Auto Update China Mainland IP'));
         o.rmempty = false;

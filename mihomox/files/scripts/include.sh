@@ -129,75 +129,70 @@ trim_runtime_logs() {
 		log "Log" "Unable to trim core log to the hard size limit."
 }
 
-# Normalise a downloaded China-IP list into "$output" and record rejected
-# lines in "$bad_log" (first hit is enough for the operator log). nft rejects
-# octets with leading zeroes (010.1.2.0/24) and prefixes above 32, so both are
-# rejected here instead of failing later at nft apply time.
+# Normalise a downloaded China-IP list (IPv4 and IPv6 CIDRs in one file) into
+# "$output4" and "$output6" and record rejected lines in "$bad_log" (first hit
+# is enough for the operator log). nft rejects octets with leading zeroes
+# (010.1.2.0/24) and prefixes above 32/128, so both are rejected here instead of
+# failing later at nft apply time.
 normalise_china_ip_list() {
-	local family="$1"
-	local input="$2"
-	local output="$3"
+	local input="$1"
+	local output4="$2"
+	local output6="$3"
 	local bad_log="$4"
 
 	: > "$bad_log"
-	tr -d '\r' < "$input" | sed -e '/^[[:space:]]*$/d' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' > "$output.raw"
-	case "$family" in
-		ipv4)
-			if ! awk -v bad_log="$bad_log" '
-				function reject(line) {
-					print NR ": " line > bad_log
-					invalid = 1
+	: > "$output4"
+	: > "$output6"
+	tr -d '\r' < "$input" | sed -e '/^[[:space:]]*$/d' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' > "$input.raw"
+	if ! awk -v bad_log="$bad_log" -v v4="$output4.raw" -v v6="$output6.raw" '
+		function reject(line) {
+			print NR ": " line > bad_log
+			invalid = 1
+		}
+		function octet(value) {
+			return value ~ /^[0-9]+$/ && value !~ /^0[0-9]/ && length(value) <= 3 && value + 0 <= 255
+		}
+		BEGIN {
+			printf "" > v4
+			printf "" > v6
+		}
+		{
+			if (index($0, ":") > 0) {
+				if ($0 !~ /^[0-9A-Fa-f:][0-9A-Fa-f:]*\/[0-9][0-9]*$/) {
+					reject($0)
+					next
 				}
-				function octet(value) {
-					return value ~ /^[0-9]+$/ && value !~ /^0[0-9]/ && length(value) <= 3 && value + 0 <= 255
+				split($0, parts, "/")
+				if (parts[2] + 0 > 128 || parts[2] ~ /^0[0-9]/) {
+					reject($0)
+					next
 				}
-				{
-					if (split($0, parts, "/") != 2 || parts[2] !~ /^[0-9]+$/ || parts[2] ~ /^0[0-9]/ || parts[2] + 0 > 32)
-						reject($0)
-					else if (split(parts[1], octets, ".") != 4)
-						reject($0)
-					else if (!octet(octets[1]) || !octet(octets[2]) || !octet(octets[3]) || !octet(octets[4]))
-						reject($0)
-					else {
-						print $0
-						count++
-					}
-				}
-				END { exit (invalid || count == 0) }
-			' "$output.raw" > "$output.valid"; then
-				return 1
-			fi
-			sort -u "$output.valid" > "$output"
-			;;
-		ipv6)
-			if ! awk -v bad_log="$bad_log" '
-				{
-					if ($0 !~ /^[0-9A-Fa-f:][0-9A-Fa-f:]*\/[0-9][0-9]*$/) {
-						print NR ": " $0 > bad_log
-						invalid = 1
-						next
-					}
-					split($0, parts, "/")
-					if (parts[2] + 0 > 128) {
-						print NR ": " $0 > bad_log
-						invalid = 1
-						next
-					}
-					print $0
-					count++
-				}
-				END { exit (invalid || count == 0) }
-			' "$output.raw" > "$output.valid"; then
-				return 1
-			fi
-			sort -u "$output.valid" > "$output"
-			;;
-		*)
-			return 1
-			;;
-	esac
+				print $0 >> v6
+				count6++
+				next
+			}
+			if (split($0, parts, "/") != 2 || parts[2] !~ /^[0-9]+$/ || parts[2] ~ /^0[0-9]/ || parts[2] + 0 > 32)
+				reject($0)
+			else if (split(parts[1], octets, ".") != 4)
+				reject($0)
+			else if (!octet(octets[1]) || !octet(octets[2]) || !octet(octets[3]) || !octet(octets[4]))
+				reject($0)
+			else {
+				print $0 >> v4
+				count4++
+			}
+		}
+		END { exit (invalid || count4 + count6 == 0) }
+	' "$input.raw"; then
+		rm -f "$input.raw" "$output4.raw" "$output6.raw"
+		return 1
+	fi
+	rm -f "$input.raw"
+	sort -u "$output4.raw" > "$output4"
+	sort -u "$output6.raw" > "$output6"
+	rm -f "$output4.raw" "$output6.raw"
 
-	[ "$(wc -l < "$output")" -gt 100 ]
+	[ "$(( $(wc -l < "$output4") + $(wc -l < "$output6") ))" -gt 100 ]
 }
 
 prune_missing_fake_ip_rule_sets() {

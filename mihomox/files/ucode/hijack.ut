@@ -156,8 +156,10 @@
 		}
 		push(bypass_fwmark, { mark: mark, mask: mask });
 	}
-	const bypass_china_mainland_ip = uci_bool(uci.get('mihomox', 'proxy', 'bypass_china_mainland_ip'));
-	const bypass_china_mainland_ip6 = uci_bool(uci.get('mihomox', 'proxy', 'bypass_china_mainland_ip6'));
+	// One switch bypasses both IPv4 and IPv6 mainland China ranges. Keep the
+	// legacy IPv6-only option as a fallback so a pre-merge config that only
+	// enabled IPv6 bypass still bypasses.
+	const bypass_china_mainland_ip = uci_bool(uci.get('mihomox', 'proxy', 'bypass_china_mainland_ip')) || uci_bool(uci.get('mihomox', 'proxy', 'bypass_china_mainland_ip6'));
 	const proxy_tcp_dport = filter(split((uci.get('mihomox', 'proxy', 'proxy_tcp_dport') ?? '0-65535'), ' '), (port) => match(port, /^[0-9]{1,5}(-[0-9]{1,5})?$/));
 	const proxy_udp_dport = filter(split((uci.get('mihomox', 'proxy', 'proxy_udp_dport') ?? '0-65535'), ' '), (port) => match(port, /^[0-9]{1,5}(-[0-9]{1,5})?$/));
 
@@ -643,7 +645,5 @@ table inet mihomox {
 
 {% if (bypass_china_mainland_ip): %}
 include "/etc/mihomox/nftables/geoip_cn.nft"
-{% endif %}
-{% if (bypass_china_mainland_ip6): %}
 include "/etc/mihomox/nftables/geoip6_cn.nft"
 {% endif %}

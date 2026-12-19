@@ -95,11 +95,10 @@ LuCI 页面位于 `服务 → MihomoX`：
 
 ### 中国大陆 IP 绕过列表更新
 
-启用 `代理配置 → 绕过 → 自动更新中国大陆 IP` 后，MihomoX 会分别更新 IPv4 和 IPv6
-列表：
+`代理配置 → 绕过 → 绕过中国大陆 IP` 一个开关同时绕过 IPv4 与 IPv6 中国大陆地址段。
+启用 `自动更新中国大陆 IP` 后，MihomoX 从同一份列表同时更新两个 nftables 集合：
 
-- IPv4：[`china.txt`](https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt)
-- IPv6：[`china6.txt`](https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china6.txt)
+- [`cn.list`](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list)（MetaCubeX/meta-rules-dat，含 IPv4 与 IPv6 CIDR）
 
 下载失败或内容校验失败时，按以下顺序回退：
 

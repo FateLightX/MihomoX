@@ -186,12 +186,13 @@ proxy_reserved_ip6=$(uci -q get mihomox.proxy.reserved_ip6); [ -z "$proxy_reserv
 
 proxy_bypass_china_mainland_ip=$(uci -q get mihomox.proxy.bypass_china_mainland_ip)
 proxy_bypass_china_mainland_ip6=$(uci -q get mihomox.proxy.bypass_china_mainland_ip6)
-[ -z "$proxy_bypass_china_mainland_ip6" ] && uci set mihomox.proxy.bypass_china_mainland_ip6=$proxy_bypass_china_mainland_ip
+if [ "$proxy_bypass_china_mainland_ip" = "1" ] || [ "$proxy_bypass_china_mainland_ip6" = "1" ]; then
+	uci set mihomox.proxy.bypass_china_mainland_ip=1
+fi
 
 proxy_china_ip_update=$(uci -q get mihomox.proxy.china_ip_update); [ -z "$proxy_china_ip_update" ] && uci set mihomox.proxy.china_ip_update=1
 proxy_china_ip_update_cron=$(uci -q get mihomox.proxy.china_ip_update_cron); [ -z "$proxy_china_ip_update_cron" ] && uci set mihomox.proxy.china_ip_update_cron="0 4 * * 1"
-proxy_china_ip_url=$(uci -q get mihomox.proxy.china_ip_url); [ -z "$proxy_china_ip_url" ] && uci set mihomox.proxy.china_ip_url="https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt"
-proxy_china_ip6_url=$(uci -q get mihomox.proxy.china_ip6_url); [ -z "$proxy_china_ip6_url" ] && uci set mihomox.proxy.china_ip6_url="https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china6.txt"
+proxy_china_ip_url=$(uci -q get mihomox.proxy.china_ip_url); [ -z "$proxy_china_ip_url" ] && uci set mihomox.proxy.china_ip_url="https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list"
 
 routing_tproxy_fw_mask=$(uci -q get mihomox.routing.tproxy_fw_mask); [ -z "$routing_tproxy_fw_mask" ] && uci set mihomox.routing.tproxy_fw_mask=0xFF
 routing_tun_fw_mask=$(uci -q get mihomox.routing.tun_fw_mask); [ -z "$routing_tun_fw_mask" ] && uci set mihomox.routing.tun_fw_mask=0xFF
@@ -296,6 +297,18 @@ ensure_windows_ncsi_fake_ip_filters || exit 1
 # stored value is still the previous default; custom URLs are preserved.
 if [ "$(uci -q get mihomox.mixin.ui_url)" = "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip" ]; then
 	uci set mihomox.mixin.ui_url='https://github.com/Starfie1d1272/zashboard/releases/latest/download/dist.zip'
+fi
+
+# The mainland China bypass list now uses MetaCubeX/meta-rules-dat, which ships
+# IPv4 and IPv6 entries in one file. Drop the separate IPv6 switch and follow
+# the new URL only when the stored value is still the previous default; custom
+# URLs and a custom IPv6 URL are preserved.
+uci -q delete mihomox.proxy.bypass_china_mainland_ip6
+if [ "$(uci -q get mihomox.proxy.china_ip6_url)" = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china6.txt" ]; then
+	uci -q delete mihomox.proxy.china_ip6_url
+fi
+if [ "$(uci -q get mihomox.proxy.china_ip_url)" = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt" ]; then
+	uci set mihomox.proxy.china_ip_url='https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list'
 fi
 
 # commit

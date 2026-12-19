@@ -4,12 +4,9 @@ set -u
 
 . "$(dirname "$0")/include.sh"
 
-CHINA_IP_URL_DEFAULT="https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt"
-CHINA_IP6_URL_DEFAULT="https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china6.txt"
-CHINA_IP_PROXY_URL="https://v4.gh-proxy.org/https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt"
-CHINA_IP6_PROXY_URL="https://v4.gh-proxy.org/https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china6.txt"
-CHINA_IP_JSDELIVR_URL="https://fastly.jsdelivr.net/gh/gaoyifan/china-operator-ip@ip-lists/china.txt"
-CHINA_IP6_JSDELIVR_URL="https://fastly.jsdelivr.net/gh/gaoyifan/china-operator-ip@ip-lists/china6.txt"
+CHINA_IP_URL_DEFAULT="https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list"
+CHINA_IP_PROXY_URL="https://v4.gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list"
+CHINA_IP_JSDELIVR_URL="https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.list"
 
 LOCK_DIR="$TEMP_DIR/china-ip-update.lock"
 LOCK_HELD=0
@@ -89,51 +86,41 @@ report_failure() {
 }
 
 download_list() {
-	local family="$1"
-	local output="$2"
-	local list="$3"
+	local output="$1"
+	local list4="$2"
+	local list6="$3"
 	local primary="$4"
 	local proxy="$5"
 	local jsdelivr="$6"
-	local curl_log="$TEMP_DIR/china-ip-$family.curl-error"
+	local curl_log="$TEMP_DIR/china-ip-list.curl-error"
+	local bad_log="$TEMP_DIR/china-ip-list.bad"
 	local url
 
 	for url in "$primary" "$proxy" "$jsdelivr"; do
 		case "$url" in
 			http://*|https://*) ;;
 			*)
-				log_update "$family list URL must use HTTP or HTTPS: $url"
+				log_update "list URL must use HTTP or HTTPS: $url"
 				continue
 				;;
 		esac
-		log_update "Download $family list: $url"
+		log_update "Download China IP list: $url"
 		if ! curl -fL --proto '=http,https' --proto-redir '=http,https' --connect-timeout 15 --max-time 120 --silent --show-error "$url" -o "$output" 2>"$curl_log"; then
-			log_update "$family download failed from $url: $(first_line "$curl_log")"
+			log_update "download failed from $url: $(first_line "$curl_log")"
 			continue
 		fi
-		if [ -s "$output" ] && normalise_list "$family" "$output" "$list"; then
+		if [ -s "$output" ] && normalise_china_ip_list "$output" "$list4" "$list6" "$bad_log"; then
 			printf '%s\n' "$url"
 			return 0
 		fi
-		log_update "$family list from $url failed validation; try the next source."
+		if [ -s "$bad_log" ]; then
+			log_update "list format check rejected line $(first_line "$bad_log")"
+		else
+			log_update "list from $url is empty"
+		fi
+		log_update "list from $url failed validation; try the next source."
 	done
 
-	return 1
-}
-
-normalise_list() {
-	local family="$1"
-	local input="$2"
-	local output="$3"
-	local bad_log="$TEMP_DIR/china-ip-$family.bad"
-	local detail
-
-	if normalise_china_ip_list "$family" "$input" "$output" "$bad_log"; then
-		return 0
-	fi
-	detail=$(first_line "$bad_log")
-	[ -n "$detail" ] || detail="no valid entries"
-	log_update "$family format check rejected line $detail"
 	return 1
 }
 
@@ -175,27 +162,21 @@ update_family() {
 	local family="$1"
 	local set_name="$2"
 	local target="$3"
-	local primary="$4"
-	local proxy="$5"
-	local jsdelivr="$6"
-	local raw="$TEMP_DIR/china-ip-$family.tmp"
-	local list="$TEMP_DIR/china-ip-$family.list"
+	local list="$4"
+	local source="$5"
 	local candidate="$TEMP_DIR/china-ip-$family.nft"
 	local apply="$TEMP_DIR/china-ip-$family.apply"
 	local nft_log="$TEMP_DIR/china-ip-$family.nft-error"
-	local source
+	local count
 
-	if ! source=$(download_list "$family" "$raw" "$list" "$primary" "$proxy" "$jsdelivr"); then
-		log_update "$family list download failed; keep the current list."
-		if [ -s "$raw" ]; then
-			report_failure "$family list validation" "$family" "$raw" "every source failed" \
-				"$(first_line "$TEMP_DIR/china-ip-$family.bad")"
-		fi
-		return 1
+	if [ ! -s "$list" ]; then
+		log_update "$family list has no entries in $source; keep the current list."
+		return 0
 	fi
+	count=$(wc -l < "$list")
 	write_nft_file "$set_name" "$list" "$candidate"
 	if cmp -s "$candidate" "$target"; then
-		log_update "$family list unchanged ($(wc -l < "$list") CIDRs)."
+		log_update "$family list unchanged ($count CIDRs)."
 		return 0
 	fi
 
@@ -219,16 +200,27 @@ update_family() {
 		log_update "$family list file update failed."
 		return 1
 	fi
-	log_update "$family list updated from $source ($(wc -l < "$list") CIDRs)."
+	log_update "$family list updated from $source ($count CIDRs)."
 	return 0
 }
 
 proxy_china_ip_url=$(uci -q get mihomox.proxy.china_ip_url)
-proxy_china_ip6_url=$(uci -q get mihomox.proxy.china_ip6_url)
 [ -n "$proxy_china_ip_url" ] || proxy_china_ip_url="$CHINA_IP_URL_DEFAULT"
-[ -n "$proxy_china_ip6_url" ] || proxy_china_ip6_url="$CHINA_IP6_URL_DEFAULT"
+
+list_raw="$TEMP_DIR/china-ip-list.tmp"
+list4="$TEMP_DIR/china-ip-ipv4.list"
+list6="$TEMP_DIR/china-ip-ipv6.list"
 
 status=0
-update_family ipv4 china_ip "$GEOIP_CN_NFT" "$proxy_china_ip_url" "$CHINA_IP_PROXY_URL" "$CHINA_IP_JSDELIVR_URL" || status=1
-update_family ipv6 china_ip6 "$GEOIP6_CN_NFT" "$proxy_china_ip6_url" "$CHINA_IP6_PROXY_URL" "$CHINA_IP6_JSDELIVR_URL" || status=1
+if source=$(download_list "$list_raw" "$list4" "$list6" "$proxy_china_ip_url" "$CHINA_IP_PROXY_URL" "$CHINA_IP_JSDELIVR_URL"); then
+	update_family ipv4 china_ip "$GEOIP_CN_NFT" "$list4" "$source" || status=1
+	update_family ipv6 china_ip6 "$GEOIP6_CN_NFT" "$list6" "$source" || status=1
+else
+	log_update "list download failed; keep the current lists."
+	if [ -s "$list_raw" ]; then
+		report_failure "list validation" "ipv4" "$list_raw" "every source failed" \
+			"$(first_line "$TEMP_DIR/china-ip-list.bad")"
+	fi
+	status=1
+fi
 exit "$status"

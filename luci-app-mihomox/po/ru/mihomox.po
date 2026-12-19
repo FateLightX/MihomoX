@@ -99,9 +99,9 @@ msgstr "Обход"
 msgid "Bypass China Mainland IP"
 msgstr "Обход IP материкового Китая"
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js:176
-msgid "Bypass China Mainland IP6"
-msgstr "Обход IPv6 материкового Китая"
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js
+msgid "Applies to IPv4 and IPv6 mainland China ranges."
+msgstr "Применяется к диапазонам IPv4 и IPv6 материкового Китая."
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js:179
 msgid "Auto Update China Mainland IP"

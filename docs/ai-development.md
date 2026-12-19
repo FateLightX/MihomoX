@@ -102,6 +102,11 @@ Mihomo 兼容审计优先读取官方源码：
 - TUN `dns-mode` 不再暴露：sing-tun 只在 systemd-resolved（OpenWrt 没有）或
   `auto-redirect` 的 `hijack` 规则里使用它，而 MihomoX 强制关闭 `auto-route`/`auto-redirect`
   并由 `hijack.ut` 自己的 nft 链做 DNS 劫持。UCI 里残留的 `tun_dns_mode` 不再生成配置。
+- 中国大陆 IP 绕过只保留 `bypass_china_mainland_ip` 一个开关（同时控制 IPv4/IPv6 两个
+  nftables 集合），`bypass_china_mainland_ip6` 与 `china_ip6_url` 由迁移脚本删除，旧值
+  通过 `bypass_china_mainland_ip6` 兜底读取。列表来源统一为 MetaCubeX/meta-rules-dat
+  `meta/geo/geoip/cn.list`（IPv4/IPv6 混合），`normalise_china_ip_list()` 按地址族拆分并
+  校验；`update_china_ip.sh` 只下载一次、按族写 `geoip_cn.nft` / `geoip6_cn.nft`。
 - TUN 配置面提供 `congestion-controller`（仅 mips 栈）、`udp-timeout` 和 `icmp-timeout`；
   `endpoint-independent-nat` 虽被旧版本解析过，但当前 sing-tun/mipstack 没有消费点，
   已从 LuCI 和 mixin 生成链移除。升级时保留旧 UCI 字段，但不再写入运行配置。

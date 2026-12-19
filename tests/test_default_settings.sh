@@ -8,6 +8,7 @@ INIT_DEFAULTS="$ROOT_DIR/mihomox/files/uci-defaults/init.sh"
 INIT_SCRIPT="$ROOT_DIR/mihomox/files/mihomox.init"
 INCLUDE_SCRIPT="$ROOT_DIR/mihomox/files/scripts/include.sh"
 MIGRATE="$ROOT_DIR/mihomox/files/uci-defaults/migrate.sh"
+PROXY_VIEW="$ROOT_DIR/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js"
 
 grep -q "option 'fast_reload' '1'" "$CONFIG"
 grep -q "option 'env_disable_quic_go_ecn' '1'" "$CONFIG"
@@ -58,11 +59,26 @@ grep -q "option 'geodata_loader' 'standard'" "$CONFIG"
 grep -q "option 'geox_auto_update' '1'" "$CONFIG"
 grep -q "option 'geox_update_interval' '72'" "$CONFIG"
 grep -q "option 'bypass_china_mainland_ip' '1'" "$CONFIG"
-grep -q "option 'bypass_china_mainland_ip6' '1'" "$CONFIG"
+if grep -q "option 'bypass_china_mainland_ip6'" "$CONFIG"; then
+	echo "IPv6 China bypass must be merged into bypass_china_mainland_ip" >&2
+	exit 1
+fi
 grep -q "option 'china_ip_update' '1'" "$CONFIG"
 grep -q "option 'china_ip_update_cron' '0 4 \* \* 1'" "$CONFIG"
-grep -q "option 'china_ip_url' 'https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt'" "$CONFIG"
-grep -q "option 'china_ip6_url' 'https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china6.txt'" "$CONFIG"
+grep -q "option 'china_ip_url' 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list'" "$CONFIG"
+if grep -q "option 'china_ip6_url'" "$CONFIG"; then
+	echo "china_ip6_url must not remain: cn.list carries IPv4 and IPv6" >&2
+	exit 1
+fi
+grep -q 'uci -q delete mihomox.proxy.bypass_china_mainland_ip6' "$MIGRATE"
+grep -q 'uci -q delete mihomox.proxy.china_ip6_url' "$MIGRATE"
+grep -q 'https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt' "$MIGRATE"
+grep -q 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list' "$MIGRATE"
+if grep -q "bypass_china_mainland_ip6" "$PROXY_VIEW"; then
+	echo "LuCI must expose only the merged China mainland bypass switch" >&2
+	exit 1
+fi
+grep -q "Applies to IPv4 and IPv6 mainland China ranges." "$PROXY_VIEW"
 if grep -q "network_test_fw_mark" "$CONFIG"; then
 	echo "network test fwmark must not remain in default config" >&2
 	exit 1
