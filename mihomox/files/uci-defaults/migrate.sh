@@ -293,6 +293,12 @@ ensure_windows_ncsi_fake_ip_filters || exit 1
 # Leave fake_ip_disable_mapping unset. An explicit value overrides subscriptions;
 # an absent value lets the core retain the subscription or its false default.
 
+# GeoX download URLs default to the jsDelivr release mirror; preserve custom URLs.
+[ -z "$(uci -q get mihomox.mixin.geosite_url)" ] && uci set mihomox.mixin.geosite_url='https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat'
+[ -z "$(uci -q get mihomox.mixin.geoip_mmdb_url)" ] && uci set mihomox.mixin.geoip_mmdb_url='https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb'
+[ -z "$(uci -q get mihomox.mixin.geoip_dat_url)" ] && uci set mihomox.mixin.geoip_dat_url='https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat'
+[ -z "$(uci -q get mihomox.mixin.geoip_asn_url)" ] && uci set mihomox.mixin.geoip_asn_url='https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/GeoLite2-ASN.mmdb'
+
 # Zashboard moved to the maintained Starfie1d1272 fork. Follow it only when the
 # stored value is still the previous default; custom URLs are preserved.
 if [ "$(uci -q get mihomox.mixin.ui_url)" = "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip" ]; then

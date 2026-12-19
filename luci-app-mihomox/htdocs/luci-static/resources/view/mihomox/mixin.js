@@ -294,27 +294,6 @@ return view.extend({
         o.placeholder = _('Unmodified');
         o.description = _('Seconds.');
 
-        o = s.taboption('general', form.ListValue, 'inbound_tfo', _('Inbound TFO'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
-        o.description = _('TCP Fast Open for inbound listeners. Needs kernel support.');
-
-        o = s.taboption('general', form.ListValue, 'inbound_mptcp', _('Inbound MPTCP'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
-        o.description = _('Multipath TCP for inbound listeners. Requires kernel MPTCP support; ignored when the kernel lacks it.');
-
-        o = s.taboption('general', form.ListValue, 'dialer_ip4p_convert', _('Dialer IP4P Convert'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
-        o.description = _('Converts IP4P addresses back to IPv4 before dialing (IPv6-only/NAT64 networks).');
-
         s.tab('external_control', _('External Control Config'));
 
         o = s.taboption('external_control', form.Value, 'ui_path', _('UI Path'));
@@ -387,16 +366,6 @@ return view.extend({
         o = s.taboption('external_control', form.Value, 'api_secret', _('API Secret'));
         o.password = true;
         o.placeholder = _('Unmodified');
-
-        o = s.taboption('external_control', form.DynamicList, 'api_cors_allow_origins', _('CORS Allow Origins'));
-        o.placeholder = '*';
-        o.description = _('Browser origins allowed to call the API; leave empty for the core default (all).');
-
-        o = s.taboption('external_control', form.ListValue, 'api_cors_allow_private_network', _('CORS Allow Private Network'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
-        o.value('0', _('Disable'));
-        o.value('1', _('Enable'));
 
         o = s.taboption('external_control', form.ListValue, 'selection_cache', _('Save Proxy Selection'));
         o.optional = true;
@@ -1006,24 +975,28 @@ return view.extend({
         o.description = _('Succinct uses less memory; MPH matches faster but uses more.');
 
         o = s.taboption('geox', form.Value, 'geosite_url', _('GeoSite Url'));
+        o.default = 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat';
         o.placeholder = _('Unmodified');
         o.validate = function (_, value) {
             return validateURL(value);
         };
 
         o = s.taboption('geox', form.Value, 'geoip_mmdb_url', _('GeoIP(MMDB) Url'));
+        o.default = 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb';
         o.placeholder = _('Unmodified');
         o.validate = function (_, value) {
             return validateURL(value);
         };
 
         o = s.taboption('geox', form.Value, 'geoip_dat_url', _('GeoIP(DAT) Url'));
+        o.default = 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat';
         o.placeholder = _('Unmodified');
         o.validate = function (_, value) {
             return validateURL(value);
         };
 
         o = s.taboption('geox', form.Value, 'geoip_asn_url', _('GeoIP(ASN) Url'));
+        o.default = 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/GeoLite2-ASN.mmdb';
         o.placeholder = _('Unmodified');
         o.validate = function (_, value) {
             return validateURL(value);

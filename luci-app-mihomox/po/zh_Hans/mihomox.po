@@ -41,14 +41,6 @@ msgstr "访问控制"
 msgid "Adaptive Replacement Cache (ARC)"
 msgstr "自适应替换缓存（ARC）"
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:147
-msgid "Address Space Size Hard Limit"
-msgstr "地址空间大小硬限制"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:143
-msgid "Address Space Size Soft Limit"
-msgstr "地址空间大小软限制"
-
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js:181
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js:186
 msgid "All Port"
@@ -508,14 +500,6 @@ msgstr "用户组"
 msgid "HTTP Port"
 msgstr "HTTP 端口"
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:155
-msgid "Heap Size Hard Limit"
-msgstr "堆大小硬限制"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:151
-msgid "Heap Size Soft Limit"
-msgstr "堆大小软限制"
-
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:38
 msgid "How To Use"
 msgstr "使用说明"
@@ -643,22 +627,6 @@ msgstr "节点"
 msgid "Not Running"
 msgstr "未在运行"
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:170
-msgid "Number of Open Files Hard Limit"
-msgstr "打开文件数量硬限制"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:167
-msgid "Number of Open Files Soft Limit"
-msgstr "打开文件数量软限制"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:140
-msgid "Number of Processes Hard Limit"
-msgstr "进程数硬限制"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:137
-msgid "Number of Processes Soft Limit"
-msgstr "进程数软限制"
-
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:89
 msgid "Open Dashboard"
 msgstr "打开面板"
@@ -761,10 +729,6 @@ msgstr "代理配置"
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/editor.js:45
 msgid "Proxy Provider:"
 msgstr "代理提供者："
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:135
-msgid "RLIMIT Config"
-msgstr "资源限制配置"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/proxy.js:39
 msgid "Redirect Mode"
@@ -888,14 +852,6 @@ msgstr "嗅探器配置"
 msgid "Stack"
 msgstr "栈"
 
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:163
-msgid "Stack Size Hard Limit"
-msgstr "栈大小硬限制"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:159
-msgid "Stack Size Soft Limit"
-msgstr "栈大小软限制"
-
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:587
 msgid "Standard Loader"
 msgstr "标准加载器"
@@ -1015,17 +971,6 @@ msgstr "UI 下载地址"
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:69
 msgid "Unify Delay"
 msgstr "统一延迟"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:145
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:149
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:153
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:157
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:161
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:165
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:185
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js:189
-msgid "Unlimited"
-msgstr "无限制"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:31
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js:40
@@ -1426,26 +1371,6 @@ msgid "Read failed"
 msgstr "读取失败"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Inbound TFO"
-msgstr "入站 TFO"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "TCP Fast Open for inbound listeners. Needs kernel support."
-msgstr "入站监听启用 TCP Fast Open，需要内核支持。"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "CORS Allow Origins"
-msgstr "CORS 允许来源"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Browser origins allowed to call the API; leave empty for the core default (all)."
-msgstr "允许调用 API 的浏览器来源；留空使用内核默认值（全部）。"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "CORS Allow Private Network"
-msgstr "CORS 允许私有网络"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "API Client Auth Type"
 msgstr "API 客户端认证类型"
 
@@ -1504,22 +1429,6 @@ msgstr "ICMP 超时"
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Normal"
 msgstr "普通模式"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Inbound MPTCP"
-msgstr "入站 MPTCP"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Multipath TCP for inbound listeners. Requires kernel MPTCP support; ignored when the kernel lacks it."
-msgstr "入站监听启用多路径 TCP，需要内核支持 MPTCP；内核不支持时自动忽略。"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Dialer IP4P Convert"
-msgstr "拨号 IP4P 转换"
-
-#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
-msgid "Converts IP4P addresses back to IPv4 before dialing (IPv6-only/NAT64 networks)."
-msgstr "拨号前把 IP4P 地址还原为 IPv4（仅 IPv6/NAT64 网络需要）。"
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Listen Routing Mark"

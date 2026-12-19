@@ -47,6 +47,15 @@ for (const option of ['ui_url', 'geosite_url', 'geoip_mmdb_url', 'geoip_dat_url'
         `${option} must validate URL syntax`
     );
 }
+for (const [option, url] of Object.entries({
+    geosite_url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat',
+    geoip_mmdb_url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb',
+    geoip_dat_url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat',
+    geoip_asn_url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/GeoLite2-ASN.mmdb'
+})) {
+    const start = source.indexOf(`'${option}'`);
+    assert.ok(start >= 0 && source.slice(start, start + 400).includes(`o.default = '${url}'`), `${option} default URL must match`);
+}
 for (const option of ['api_tls_cert', 'api_tls_key', 'api_tls_ech_key']) {
     assert.ok(
         new RegExp(`'${option}'[\\s\\S]{0,180}\\.datatype = 'file'`).test(source),
@@ -113,19 +122,17 @@ assert.ok(
     /'tun_gso_max_size'[\s\S]{0,180}depends\(\{ 'tun_stack': 'gvisor', 'tun_gso': '1' \}\)/.test(source),
     'GSO max size must be limited to gVisor with GSO enabled'
 );
-assert.ok(source.includes("'inbound_tfo'"), 'missing inbound-tfo option');
-assert.ok(source.includes("'inbound_mptcp'"), 'missing inbound-mptcp option');
+assert.ok(!source.includes("'inbound_tfo'"), 'inbound-tfo must not be exposed in LuCI');
+assert.ok(!source.includes("'inbound_mptcp'"), 'inbound-mptcp must not be exposed in LuCI');
 assert.ok(
     /'geosite_matcher'[\s\S]{0,360}o\.value\('mph'/.test(source),
     'missing geosite-matcher option'
 );
 assert.ok(source.includes("'dns_listen_routing_mark'"), 'missing dns listen-routing-mark option');
-assert.ok(source.includes("'dialer_ip4p_convert'"), 'missing dialer-ip4p-convert option');
+assert.ok(!source.includes("'dialer_ip4p_convert'"), 'dialer-ip4p-convert must not be exposed in LuCI');
 assert.ok(source.includes("'skip_auth_prefixes'"), 'missing skip-auth-prefixes option');
-assert.ok(
-    /'api_cors_allow_origins'[\s\S]{0,420}'api_cors_allow_private_network'/.test(source),
-    'missing external-controller-cors options'
-);
+assert.ok(!source.includes("'api_cors_allow_origins'"), 'CORS allow-origins must not be exposed in LuCI');
+assert.ok(!source.includes("'api_cors_allow_private_network'"), 'CORS allow-private-network must not be exposed in LuCI');
 assert.ok(
     /'api_client_auth_type'[\s\S]{0,520}o\.value\('require-and-verify'/.test(source),
     'missing api client auth options'

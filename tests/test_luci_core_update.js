@@ -25,6 +25,10 @@ assert.ok(
 assert.ok(source.includes("L.resource('icons/mihomox.svg')"), 'MihomoX title icon is missing');
 assert.ok(source.includes("'class': 'mihomox-title-description'"), 'MihomoX description must be in the title row');
 assert.ok(source.includes("new form.Map('mihomox', title)"), 'MihomoX description must not render below the title');
+assert.ok(!source.includes('RLIMIT Config') && !source.includes('rlimit_'), 'procd RLIMIT options must not be exposed in LuCI');
+assert.ok(!source.includes('env_go_max_procs') && !source.includes('env_go_mem_limit'), 'Go runtime environment limits must not be exposed in LuCI');
+assert.ok(source.includes("s.taboption('general', form.Flag, 'fast_reload'"), 'procd general tab must remain in LuCI');
+assert.ok(source.includes("s.taboption('environment_variable'"), 'procd environment variable tab must remain in LuCI');
 assert.ok(fs.existsSync(iconPath), 'MihomoX SVG icon is missing');
 const iconSource = fs.readFileSync(iconPath, 'utf8');
 assert.ok(/<svg\b[^>]*viewBox="0 0 512 512"/.test(iconSource), 'MihomoX SVG viewBox is invalid');

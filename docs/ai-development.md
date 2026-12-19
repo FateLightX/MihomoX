@@ -113,6 +113,9 @@ Mihomo 兼容审计优先读取官方源码：
 - 其余 Alpha 选项：`inbound-mptcp` 必须先在生成阶段检查
   `/proc/sys/net/mptcp/enabled` 存在且为 `1`，否则无 `CONFIG_MPTCP` 的内核会让监听启动失败；
   `geosite-matcher`、`dns.listen-routing-mark`、`experimental.dialer-ip4p-convert` 直接映射。
+- GeoX 运行期下载地址默认指向 `fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/`
+  的 GeoSite、GeoIP(MMDB/DAT) 和 ASN 文件；`mihomox.conf`、升级迁移与 LuCI 的 `o.default`
+  保持一致，已有自定义 URL 不被升级覆盖。
 - 最终配置合并后、`mihomo -t` 前会移除引用不存在 `rule-provider` 的
   Fake-IP `RULE-SET`/`rule-set` 条目；有效 provider 原样保留。回归测试为
   `tests/test_fakeip_prune.sh`。

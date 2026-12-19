@@ -152,7 +152,8 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
     `udp-timeout`、`icmp-timeout`、`endpoint-independent-nat`。
   - 新增 `inbound-tfo`、`skip-auth-prefixes`、`external-controller-cors`
     （`allow-origins` / `allow-private-network`）以及 TLS 客户端认证
-    （`client-auth-type` / `client-auth-cert`）。
+    （`client-auth-type` / `client-auth-cert`）；其中 `inbound-tfo` 和 CORS
+    仅保留 `mixin.uc` 生成支持，不再显示在 LuCI。
   - DNS `enhanced-mode` 增加 `normal`，与 `redir-host`、`fake-ip` 并列。
   - 移除 TUN `dns-mode` 的 LuCI 选项与生成逻辑：sing-tun 只在 systemd-resolved
     （OpenWrt 没有）或 `auto-redirect` 的 hijack 规则中使用它，而 MihomoX 强制关闭
@@ -160,16 +161,20 @@ git -C ../OpenWrt-nikki merge --ff-only origin/main
     “选了没用”。mixin 文件仍可手写 `tun.dns-mode`。
   - `mihomox.conf` 的 `geodata_loader` 改回 `standard`：`0901aae4` 曾按上游默认改为
     `memconservative`，与 `2026-10-16` 的明确要求不一致，本轮按用户要求恢复。
-  - API 密钥保持 `2333`（用户明确要求），CORS 改为可配置，默认不写入以沿用内核默认值。
-- 后续解除门禁（按用户要求全部暴露）：
-  - `inbound-mptcp`：仅当 `/proc/sys/net/mptcp/enabled` 存在且值为 `1` 时才写入。Go 的
-    `SetMultipathTCP(true)` 使用 `IPPROTO_MPTCP`，内核没有 `CONFIG_MPTCP` 时监听会直接失败，
-    因此在不支持的固件上选择该选项等于不生效，`mihomox.init` 会向 `app.log` 写一条忽略提示。
+  - API 密钥保持 `2333`（用户明确要求）；CORS 默认不写入以沿用内核默认值，需要时通过
+    `uci set mihomox.mixin.api_cors_allow_origins` / `api_cors_allow_private_network` 配置。
+- 后续解除门禁，并保留 UCI/`mixin.uc` 后端支持但不加入 LuCI 表单：
+  - `inbound-tfo`、`inbound-mptcp`、`experimental.dialer-ip4p-convert`：低频或仅特殊网络
+    需要的选项，已按 LuCI 精简原则从 `mixin.js` 移除；仍可通过 `uci set` 或 `mixin.yaml`
+    配置。`inbound-mptcp` 仅当 `/proc/sys/net/mptcp/enabled` 存在且值为 `1` 时才写入；
+    Go 的 `SetMultipathTCP(true)` 使用 `IPPROTO_MPTCP`，内核没有 `CONFIG_MPTCP` 时监听会
+    直接失败，因此在不支持的固件上选择该选项等于不生效，`mihomox.init` 会向 `app.log`
+    写一条忽略提示。
   - `geosite-matcher`：`succinct`（默认，省内存）/ `mph`（匹配更快，更吃内存）。
   - `dns.listen-routing-mark`：DNS 监听 socket 的 fwmark（Linux）；只有需要单独给 DNS 监听
     做策略路由时才用。
-  - `experimental.dialer-ip4p-convert`：拨号前把 IP4P 地址还原成 IPv4，仅 IPv6-only/NAT64
-    环境需要。
+  - `external-controller-cors`（`api_cors_allow_origins` / `api_cors_allow_private_network`）：
+    仅约束浏览器跨域调用外部控制 API，低频且涉及 API 暴露面，保留 UCI 生成但不显示在 LuCI。
 - 仍未暴露：`global-ua`、`etag-support`（上游默认 true）、`sub-rules`、`tunnels`、`ntp`、
   `listeners`（可在 mixin 文件手写）。
 - 测试：`tests/test_luci_mixin.js` 增加新选项断言并断言 `tun_dns_mode` 不再出现；

@@ -56,6 +56,10 @@ fi
 grep -q "option 'sniffer_sniff' '1'" "$CONFIG"
 grep -q "option 'geoip_format' 'mmdb'" "$CONFIG"
 grep -q "option 'geodata_loader' 'standard'" "$CONFIG"
+grep -Fq "option 'geosite_url' 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat'" "$CONFIG"
+grep -Fq "option 'geoip_mmdb_url' 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb'" "$CONFIG"
+grep -Fq "option 'geoip_dat_url' 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat'" "$CONFIG"
+grep -Fq "option 'geoip_asn_url' 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/GeoLite2-ASN.mmdb'" "$CONFIG"
 grep -q "option 'geox_auto_update' '1'" "$CONFIG"
 grep -q "option 'geox_update_interval' '72'" "$CONFIG"
 grep -q "option 'bypass_china_mainland_ip' '1'" "$CONFIG"
@@ -74,6 +78,10 @@ grep -q 'uci -q delete mihomox.proxy.bypass_china_mainland_ip6' "$MIGRATE"
 grep -q 'uci -q delete mihomox.proxy.china_ip6_url' "$MIGRATE"
 grep -q 'https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/china.txt' "$MIGRATE"
 grep -q 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list' "$MIGRATE"
+grep -Fq 'mihomox.mixin.geosite_url' "$MIGRATE"
+grep -Fq 'mihomox.mixin.geoip_mmdb_url' "$MIGRATE"
+grep -Fq 'mihomox.mixin.geoip_dat_url' "$MIGRATE"
+grep -Fq 'mihomox.mixin.geoip_asn_url' "$MIGRATE"
 if grep -q "bypass_china_mainland_ip6" "$PROXY_VIEW"; then
 	echo "LuCI must expose only the merged China mainland bypass switch" >&2
 	exit 1
