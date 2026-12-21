@@ -208,10 +208,12 @@ reload_service
 grep -q '^new profile$' "$RUN_PROFILE_PATH"
 PROFILE=file:test.yaml
 
-# Disabling via reload still stops the service without generating a profile.
+# Disabling via reload stops the service and keeps an empty procd definition
+# registered so the config.change trigger survives for a later enable.
 ENABLED=0
 reset_fixture
 reload_service
-[ "$(cat "$TEST_DIR/events")" = stopped ]
+printf 'stopped\nopen-service\nsubmit-service\n' > "$TEST_DIR/expected-events"
+cmp "$TEST_DIR/expected-events" "$TEST_DIR/events"
 
 echo 'configuration reload tests passed'

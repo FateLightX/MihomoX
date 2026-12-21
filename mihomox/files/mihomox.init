@@ -815,6 +815,10 @@ reload_service() {
 	config_get_bool enabled "config" "enabled" 0
 	if [ "$enabled" = 0 ]; then
 		stop
+		# procd drops the service definition (and service_triggers) once its
+		# last instance is gone. Re-register the empty definition so enabling
+		# the service again via LuCI still triggers reload_service().
+		rc_procd start_service
 		return $?
 	fi
 	start_service reload || return 1
