@@ -44,8 +44,17 @@ const formValues = {
 };
 const nodes = {};
 const pollCallbacks = [];
+const timers = [];
+const notifications = [];
+const events = [];
 let renderedMap;
 let updateArgs;
+let statusCallCount = 0;
+let coreStatusCallCount = 0;
+let applyArgs = [];
+let applyError = null;
+let applyUncheckedCalls = 0;
+let indicatorCalls = [];
 
 class FakeOption {
     constructor(name) {
@@ -115,7 +124,14 @@ const form = {
     DynamicList: class { }
 };
 const view = { extend: (definition) => definition };
-const uci = { load: () => Promise.resolve(), sections: () => [] };
+const uci = {
+    load: () => Promise.resolve(),
+    sections: () => [],
+    apply: (...args) => {
+        applyArgs.push(args);
+        return applyError ? Promise.reject(applyError) : Promise.resolve(0);
+    }
+};
 const poll = { add: (callback) => pollCallbacks.push(callback) };
 const coreStatus = {
     installed_architecture: 'linux-amd64-v3',
@@ -129,8 +145,14 @@ let resolveUpdate;
 const mihomox = {
     inlineDescriptions: (node) => node,
     version: () => Promise.resolve({ app: '1.0', core: 'v1' }),
-    status: () => statusError ? Promise.reject(new Error("unavailable")) : Promise.resolve(true),
-    coreStatus: () => coreStatusError ? Promise.reject(new Error("unavailable")) : Promise.resolve(coreStatus),
+    status: () => {
+        statusCallCount += 1;
+        return statusError ? Promise.reject(new Error("unavailable")) : Promise.resolve(true);
+    },
+    coreStatus: () => {
+        coreStatusCallCount += 1;
+        return coreStatusError ? Promise.reject(new Error("unavailable")) : Promise.resolve(coreStatus);
+    },
     listProfiles: () => Promise.resolve([]),
     updateCore: (...args) => {
         updateArgs = args;
@@ -156,12 +178,46 @@ const mihomox = {
         });
     }
 };
-const E = (_, attributes) => Object.assign({ style: {}, value: '' }, attributes);
+const E = (tag, attributes, children) => {
+    const node = { tag, style: {}, value: '' };
+    if (typeof attributes === 'string' || typeof attributes === 'number')
+        node.children = [attributes];
+    else if (attributes && typeof attributes === 'object')
+        Object.assign(node, attributes);
+    if (children !== undefined)
+        node.children = children;
+    return node;
+};
+String.prototype.format ||= function (...args) {
+    let index = 0;
+    return this.replace(/%[sd]/g, () => args[index++]);
+};
 const translate = (value) => value;
 const L = {
     resolveDefault: (value) => value,
     resource: (path) => `/luci-static/resources/${path}`
 };
+const ui = {
+    changes: {
+        setIndicator: (value) => indicatorCalls.push(value),
+        apply: (checked) => {
+            assert.strictEqual(checked, false);
+            applyUncheckedCalls += 1;
+        }
+    },
+    addNotification: (title, message, type) => notifications.push({ title, message, type })
+};
+const window = {
+    setTimeout: (callback, delay) => {
+        timers.push({ callback, delay });
+        return timers.length;
+    }
+};
+class FakeCustomEvent {
+    constructor(type) {
+        this.type = type;
+    }
+}
 const document = {
     getElementById: (id) => {
         nodes[id] ||= { style: {}, value: '', textContent: nodes[id]?.textContent || '', parentNode: { appendChild: () => {} } };
@@ -177,14 +233,15 @@ const document = {
             }
         };
         return [btn];
-    }
+    },
+    dispatchEvent: (event) => events.push(event.type)
 };
 
 const loadView = new Function(
-    'form', 'view', 'uci', 'poll', 'mihomox', 'E', '_', 'L', 'document',
+    'form', 'view', 'uci', 'poll', 'mihomox', 'E', '_', 'L', 'ui', 'window', 'CustomEvent', 'document',
     source
 );
-const appView = loadView(form, view, uci, poll, mihomox, E, translate, L, document);
+const appView = loadView(form, view, uci, poll, mihomox, E, translate, L, ui, window, FakeCustomEvent, document);
 
 appView.render([null, []]);
 
@@ -256,6 +313,39 @@ Promise.resolve()
         await pollCallbacks[1]();
         assert.strictEqual(nodes.core_status.value, 'Running');
         assert.strictEqual(nodes.core_update_time.value, coreStatus.updated_at);
+
+        const statusCallsBeforeApply = statusCallCount;
+        const coreStatusCallsBeforeApply = coreStatusCallCount;
+        appView.handleSave = () => Promise.resolve();
+        await appView.handleSaveApply(null, '0');
+        assert.deepStrictEqual(applyArgs, [[30]]);
+        assert.deepStrictEqual(indicatorCalls, [0]);
+        assert.deepStrictEqual(events, ['uci-applied']);
+        assert.strictEqual(notifications.length, 1);
+        assert.strictEqual(notifications[0].type, 'info');
+        assert.strictEqual(notifications[0].message.children[0], 'Configuration changes applied.');
+        assert.deepStrictEqual(timers.map((timer) => timer.delay), [1500, 4000]);
+        timers[0].callback();
+        timers[1].callback();
+        await Promise.resolve();
+        assert.strictEqual(statusCallCount, statusCallsBeforeApply + 2);
+        assert.strictEqual(coreStatusCallCount, coreStatusCallsBeforeApply + 2);
+
+        timers.length = 0;
+        applyArgs = [];
+        await appView.handleSaveApply(null, '1');
+        assert.strictEqual(applyUncheckedCalls, 1);
+        assert.deepStrictEqual(applyArgs, []);
+        assert.strictEqual(timers.length, 0);
+
+        timers.length = 0;
+        notifications.length = 0;
+        applyError = new Error('apply failed');
+        await appView.handleSaveApply(null, '0');
+        assert.strictEqual(notifications.length, 1);
+        assert.strictEqual(notifications[0].type, 'danger');
+        assert.strictEqual(notifications[0].message.children[0], 'Failed to apply configuration changes: apply failed');
+        assert.strictEqual(timers.length, 0);
         console.log('LuCI core update tests passed');
     })
     .catch((error) => {

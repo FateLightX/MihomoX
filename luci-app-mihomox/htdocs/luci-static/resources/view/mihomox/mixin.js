@@ -227,8 +227,9 @@ return view.extend({
         s.tab('general', _('General Config'));
 
         o = s.taboption('general', form.ListValue, 'log_level', _('Log Level'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'warning';
         o.value('silent');
         o.value('error');
         o.value('warning');
@@ -236,15 +237,17 @@ return view.extend({
         o.value('debug');
 
         o = s.taboption('general', form.ListValue, 'mode', _('Mode'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'rule';
         o.value('global', _('Global Mode'));
         o.value('rule', _('Rule Mode'));
         o.value('direct', _('Direct Mode'));
 
         o = s.taboption('general', form.ListValue, 'match_process', _('Match Process'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'off';
         o.value('off');
         o.value('strict');
         o.value('always');
@@ -269,20 +272,23 @@ return view.extend({
             o.value(storedOutboundInterface);
 
         o = s.taboption('general', form.ListValue, 'ipv6', 'IPv6');
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('general', form.ListValue, 'unify_delay', _('Unify Delay'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('general', form.ListValue, 'tcp_concurrent', _('TCP Concurrent'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -355,8 +361,10 @@ return view.extend({
         o.validate = validateTLSBundle;
 
         o = s.taboption('external_control', form.ListValue, 'api_client_auth_type', _('API Client Auth Type'));
+        o.rmempty = true;
         o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.default = '';
+        o.value('', _('No Client Cert'));
         o.value('request', _('Request'));
         o.value('require-any', _('Require Any'));
         o.value('verify-if-given', _('Verify If Given'));
@@ -380,8 +388,9 @@ return view.extend({
         s.tab('inbound', _('Inbound Config'));
 
         o = s.taboption('inbound', form.ListValue, 'allow_lan', _('Allow Lan'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -452,8 +461,9 @@ return view.extend({
         s.tab('tun', _('TUN Config'));
 
         o = s.taboption('tun', form.ListValue, 'tun_enabled', _('Enable'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -461,8 +471,9 @@ return view.extend({
         o.placeholder = _('Unmodified');
 
         o = s.taboption('tun', form.ListValue, 'tun_stack', _('Stack'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'mips';
         o.value('system', 'System');
         o.value('gvisor', 'gVisor');
         o.value('mixed', 'Mixed');
@@ -518,8 +529,9 @@ return view.extend({
         s.tab('dns', _('DNS Config'));
 
         o = s.taboption('dns', form.ListValue, 'dns_enabled', _('Enable'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -560,14 +572,16 @@ return view.extend({
         o.description = _('fwmark applied to the DNS listener socket (Linux).');
 
         o = s.taboption('dns', form.ListValue, 'dns_ipv6', 'IPv6');
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('dns', form.ListValue, 'dns_mode', _('DNS Mode'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'fake-ip';
         o.value('normal', _('Normal'));
         o.value('redir-host', 'Redir-Host');
         o.value('fake-ip', 'Fake-IP');
@@ -749,14 +763,16 @@ return view.extend({
         s.tab('sniffer', _('Sniffer Config'));
 
         o = s.taboption('sniffer', form.ListValue, 'sniffer', _('Enable'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
         o = s.taboption('sniffer', form.ListValue, 'sniffer_sniff_dns_mapping', _('Sniff Redir-Host'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 
@@ -970,20 +986,23 @@ return view.extend({
         s.tab('geox', _('GeoX Config'));
 
         o = s.taboption('geox', form.ListValue, 'geoip_format', _('GeoIP Format'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'mmdb';
         o.value('dat', 'DAT');
         o.value('mmdb', 'MMDB');
 
         o = s.taboption('geox', form.ListValue, 'geodata_loader', _('GeoData Loader'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'standard';
         o.value('standard', _('Standard Loader'));
         o.value('memconservative', _('Memory Conservative Loader'));
 
         o = s.taboption('geox', form.ListValue, 'geosite_matcher', _('GeoSite Matcher'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = 'succinct';
         o.value('succinct', _('Succinct'));
         o.value('mph', 'MPH');
         o.description = _('Succinct uses less memory; MPH matches faster but uses more.');
@@ -1017,8 +1036,9 @@ return view.extend({
         };
 
         o = s.taboption('geox', form.ListValue, 'geox_auto_update', _('GeoX Auto Update'));
-        o.optional = true;
-        o.placeholder = _('Unmodified');
+        o.rmempty = false;
+        o.optional = false;
+        o.default = '1';
         o.value('0', _('Disable'));
         o.value('1', _('Enable'));
 

@@ -1373,6 +1373,10 @@ msgid "API Client Auth Type"
 msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
+msgid "No Client Cert"
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/mixin.js
 msgid "Request"
 msgstr ""
 
@@ -1466,4 +1470,12 @@ msgstr ""
 
 #: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/profile.js
 msgid "Use for Subscription Content"
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js
+msgid "Configuration changes applied."
+msgstr ""
+
+#: applications/luci-app-mihomox/htdocs/luci-static/resources/view/mihomox/app.js
+msgid "Failed to apply configuration changes: %s"
 msgstr ""

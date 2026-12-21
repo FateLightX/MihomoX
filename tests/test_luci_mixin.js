@@ -110,6 +110,48 @@ for (const option of ['lan_disallowed_ips', 'api_tls_listen', 'api_tls_cert', 'a
     assert.ok(start >= 0, `missing LuCI option: ${option}`);
     assert.ok(!block.includes("o.placeholder = _('Unmodified')"), `${option} must not show an Unmodified hint`);
 }
+assert.ok(
+    /'api_client_auth_type'[\s\S]{0,260}o\.optional = true;[\s\S]{0,80}o\.default = '';[\s\S]{0,120}o\.value\('', _\('No Client Cert'\)\)/.test(source) &&
+    !source.includes("'no-client-cert'"),
+    'api_client_auth_type must represent No Client Cert with an empty value, not a sentinel'
+);
+assert.ok(
+    /'geodata_loader'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = 'standard';/.test(source),
+    'geodata_loader must expose only Standard and Memory Conservative with Standard as default'
+);
+assert.ok(
+    /'geosite_matcher'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = 'succinct';/.test(source),
+    'geosite_matcher must expose only Succinct and MPH with Succinct as default'
+);
+assert.ok(
+    /'mode'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = 'rule';/.test(source),
+    'mode must expose only Global, Rule and Direct with Rule as default'
+);
+assert.ok(
+    /'log_level'[\s\S]{0,220}o\.rmempty = false;[\s\S]{0,80}o\.optional = false;[\s\S]{0,80}o\.default = 'warning';/.test(source),
+    'log_level must not offer an Unmodified choice and defaults to warning'
+);
+for (const [option, def] of Object.entries({
+    allow_lan: '1',
+    tun_enabled: '1',
+    tun_stack: 'mips',
+    dns_enabled: '1',
+    dns_ipv6: '1',
+    dns_mode: 'fake-ip',
+    sniffer: '1',
+    sniffer_sniff_dns_mapping: '1',
+    geoip_format: 'mmdb',
+    geox_auto_update: '1',
+    match_process: 'off',
+    ipv6: '1',
+    unify_delay: '1',
+    tcp_concurrent: '1'
+})) {
+    assert.ok(
+        new RegExp(`'${option}'[\\s\\S]{0,240}o\\.rmempty = false;[\\s\\S]{0,80}o\\.optional = false;[\\s\\S]{0,80}o\\.default = '${def}';`).test(source),
+        `${option} must expose explicit choices with default ${def}`
+    );
+}
 
 for (const ruleType of [
     'IP-CIDR6', 'IP-ASN', 'SRC-IP-CIDR', 'SRC-PORT', 'NETWORK',

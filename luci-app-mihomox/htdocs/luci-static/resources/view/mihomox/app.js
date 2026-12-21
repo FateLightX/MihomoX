@@ -3,6 +3,7 @@
 'require view';
 'require uci';
 'require poll';
+'require ui';
 'require tools.mihomox as mihomox';
 
 function renderStatus(running) {
@@ -244,6 +245,11 @@ return view.extend({
         refreshCoreStatus();
         poll.add(refreshStatus);
 
+        this._refreshAfterApply = function () {
+            refreshStatus();
+            refreshCoreStatus();
+        };
+
         o = s.option(form.Button, 'reload');
         o.inputstyle = 'action';
         o.inputtitle = _('Reload Service');
@@ -458,5 +464,32 @@ return view.extend({
         o.rmempty = false;
 
         return Promise.resolve(m.render()).then(mihomox.inlineDescriptions);
+    },
+    handleSaveApply: function (ev, mode) {
+        const view = this;
+        if (String(mode) !== '0') {
+            return this.handleSave(ev).then(function () {
+                ui.changes.apply(false);
+            });
+        }
+
+        return this.handleSave(ev).then(function () {
+            // Commit through the rpcd apply RPC instead of LuCI's HTTP
+            // apply/confirm flow: that flow waits apply_holdoff (4s) before
+            // confirming and apply_display (1.5s) before reloading the view,
+            // which makes saving feel stuck on the config page.
+            return uci.apply(30);
+        }).then(function () {
+            if (ui.changes && typeof ui.changes.setIndicator === 'function')
+                ui.changes.setIndicator(0);
+            document.dispatchEvent(new CustomEvent('uci-applied'));
+            ui.addNotification(null, E('p', _('Configuration changes applied.')), 'info');
+            if (typeof view._refreshAfterApply === 'function') {
+                window.setTimeout(view._refreshAfterApply, 1500);
+                window.setTimeout(view._refreshAfterApply, 4000);
+            }
+        }).catch(function (error) {
+            ui.addNotification(null, E('p', _('Failed to apply configuration changes: %s').format(error && error.message ? error.message : error)), 'danger');
+        });
     }
 });
