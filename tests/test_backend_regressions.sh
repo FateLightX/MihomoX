@@ -76,6 +76,7 @@ grep -q 'is_safe_identifier "\$tun_device"' "$INIT_SCRIPT"
 # Clearing runtime logs via RPC must truncate in place to keep the core's log inode.
 grep -q '(path == APP_LOG_FILE || path == CORE_LOG_FILE) && !append && commit && data == '\'''\''' "$RPC_SCRIPT"
 grep -q "open(path, 'w', mode)" "$RPC_SCRIPT"
+grep -Fq '(int(existing.mode) & 511) == 384' "$RPC_SCRIPT"
 
 # Debug output must redact subscription headers and TLS private keys.
 grep -q 'if (exists(result, "subscription_header"))' "$ROOT_DIR/mihomox/files/scripts/debug.sh"

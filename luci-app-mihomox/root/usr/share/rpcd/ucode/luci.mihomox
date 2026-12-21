@@ -356,6 +356,11 @@ const methods = {
 				return { success: false, error: 'invalid_path' };
 			if (mode != 384 && mode != 420)
 				mode = 420;
+			// Profiles and other sensitive files are created with 0600; keep
+			// their restrictive mode when the editor rewrites them.
+			const existing = stat(path);
+			if (existing && (int(existing.mode) & 511) == 384)
+				mode = 384;
 
 			const temporary = path + '.mihomox-' + token + '.tmp';
 			if (req.args?.abort == true || req.args?.abort == 'true') {

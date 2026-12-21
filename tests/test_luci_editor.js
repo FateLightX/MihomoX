@@ -30,6 +30,8 @@ function MockOption(type, name) {
 
 MockOption.prototype.value = function (value, label) {
     this.values.push({ value, label });
+    this.keylist = this.keylist || [];
+    this.keylist.push(String(value));
 };
 
 MockOption.prototype.formvalue = function () {
@@ -117,7 +119,7 @@ async function main() {
     assert.deepStrictEqual(loaded[2].map((file) => file.name), ['rules.yaml']);
     assert.deepStrictEqual(loaded[3].map((file) => file.name), ['proxy.yml']);
 
-    editorView.render([
+    await editorView.render([
         null,
         [{ name: 'config.yaml' }, { name: 'country.mrs' }],
         [{ name: 'rules.yaml' }, { name: 'rules.MRS' }],
@@ -132,6 +134,16 @@ async function main() {
         fileOption.values.every((entry) => entry.value !== mihomox.runProfilePath),
         'generated startup profile must not be offered as an editable file'
     );
+    assert.strictEqual(
+        fileOption.default,
+        '/etc/mihomox/profiles/config.yaml',
+        'editor must default to the first editable file'
+    );
+
+    selectedPath = '';
+    assert.strictEqual(contentOption.write('editor', 'data'), undefined);
+    assert.strictEqual(contentOption.remove('editor'), undefined);
+    assert.strictEqual(writeCalls, 0, 'empty file selection must not attempt a write');
 
     selectedPath = '/etc/mihomox/run/providers/rule/rules.mrs';
     assert.strictEqual(fileOption.onchange(null, 'editor', selectedPath), undefined);
