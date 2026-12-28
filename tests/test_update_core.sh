@@ -229,7 +229,7 @@ while [ "$#" -gt 0 ]; do
 		*) shift ;;
 	esac
 done
-			[ -s "$file" ] || exit 1
+		[ -s "$file" ] || exit 1
 printf '%s\n' "$expr" | grep -q "name']='mihomo-linux-amd64-v1-test.gz'" || exit 1
 printf 'sha256:%s\n' "$FAKE_DIGEST"
 EOF
@@ -244,6 +244,7 @@ EOF
 		RELEASE_TAG="v9.9.9"
 		ASSET="mihomo-linux-amd64-v1-test.gz"
 		MIRROR_PREFIX="https://mirror.test"
+		CHECKSUM_BASE="https://github.com/MetaCubeX/mihomo/releases/download"
 		curl() {
 			local url=""
 			for last in "$@"; do url="$last"; done
