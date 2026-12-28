@@ -221,14 +221,16 @@ download_url() {
 		rm -f "$out"
 		case "$candidate" in
 			http://*|https://*)
-				curl -fsSL --proto '=http,https' --proto-redir '=http,https' --retry 2 --connect-timeout 15 --max-time 600 \
+				curl -fsSL --proto '=http,https' --proto-redir '=http,https' --retry 1 --connect-timeout 15 --max-time 600 \
+					--speed-limit 32768 --speed-time 15 \
 					-A "MihomoX/OpenWrt" -o "$out" "$candidate" && {
 						DOWNLOADED_URL="$candidate"
 						return 0
 					}
 				;;
 			*)
-				curl -fsSL --retry 2 --connect-timeout 15 --max-time 600 \
+				curl -fsSL --retry 1 --connect-timeout 15 --max-time 600 \
+					--speed-limit 32768 --speed-time 15 \
 					-A "MihomoX/OpenWrt" -o "$out" "$candidate" && {
 						DOWNLOADED_URL="$candidate"
 						return 0
@@ -237,6 +239,19 @@ download_url() {
 		esac
 	done
 	return 1
+}
+
+extract_asset_sha256_from_api() {
+	api_file="$1"
+	[ -s "$api_file" ] || return 1
+	command -v jsonfilter >/dev/null 2>&1 || return 1
+	case "$ASSET" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
+	local digest
+	digest=$(jsonfilter -q -i "$api_file" -e "@['assets'][@['name']='$ASSET']['digest']" 2>/dev/null | head -n 1)
+	case "$digest" in sha256:*) digest=${digest#sha256:} ;; *) return 1 ;; esac
+	case "$digest" in *[!0-9a-fA-F]*) return 1 ;; esac
+	[ "${#digest}" -eq 64 ] || return 1
+	printf '%s\n' "$digest" | tr 'A-F' 'a-f'
 }
 
 sha256_file() {
@@ -262,7 +277,7 @@ resolve_expected_sha256() {
 	local checksum_url checksum_file expected page_url page_file
 	checksum_url="${CHECKSUM_BASE%/}/${RELEASE_TAG}/checksums.txt"
 	checksum_file="$TMP_DIR/checksums.txt"
-	if curl -fsSL --retry 1 --connect-timeout 15 --max-time 60 \
+	if curl -fsSL --retry 1 --connect-timeout 15 --max-time 60 --speed-limit 1024 --speed-time 15 \
 		-A "MihomoX/OpenWrt" -o "$checksum_file" "$checksum_url" 2>/dev/null; then
 		expected=$(awk -v asset="$ASSET" '
 			{
@@ -279,7 +294,7 @@ resolve_expected_sha256() {
 	# Stable releases expose the SHA256 digest on the GitHub asset page.
 	page_url="https://github.com/MetaCubeX/mihomo/releases/expanded_assets/$RELEASE_TAG"
 	page_file="$TMP_DIR/release-assets.html"
-	if curl -fsSL --retry 1 --connect-timeout 15 --max-time 60 \
+	if curl -fsSL --retry 1 --connect-timeout 15 --max-time 60 --speed-limit 1024 --speed-time 15 \
 		-A "MihomoX/OpenWrt" -o "$page_file" "$page_url" 2>/dev/null; then
 		expected=$(awk -v asset="$ASSET" '
 			index($0, ">" asset "<") { found=1; next }
@@ -290,6 +305,21 @@ resolve_expected_sha256() {
 				print value
 				exit
 			}' "$page_file")
+		if valid_sha256 "$expected"; then
+			normalize_sha256 "$expected"
+			return 0
+		fi
+	fi
+
+	# Fall back to the GitHub API asset digest. Checksums always come from
+	# GitHub directly (never through MIRROR_PREFIX) so a mirror cannot replace
+	# both the binary and its expected hash.
+	local api_url api_file
+	api_url="https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/$RELEASE_TAG"
+	api_file="$TMP_DIR/release-digest.json"
+	if curl -fsSL --proto '=http,https' --proto-redir '=https' --retry 1 --connect-timeout 15 --max-time 60 \
+		--speed-limit 1024 --speed-time 15 -A "MihomoX/OpenWrt" -o "$api_file" "$api_url" 2>/dev/null; then
+		expected=$(extract_asset_sha256_from_api "$api_file" 2>/dev/null)
 		if valid_sha256 "$expected"; then
 			normalize_sha256 "$expected"
 			return 0

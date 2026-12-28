@@ -54,7 +54,7 @@ for (const option of ['tcp_keep_alive_idle', 'tcp_keep_alive_interval']) {
     );
 }
 assert.ok(
-    /'bind_address'[\s\S]{0,180}o\.placeholder = '\*';/.test(source),
+    /'bind_address'[\s\S]{0,200}o\.default = '\*';[\s\S]{0,60}o\.placeholder = '\*';/.test(source),
     'bind_address placeholder must show the default *'
 );
 assert.ok(

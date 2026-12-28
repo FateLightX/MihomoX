@@ -645,7 +645,7 @@ service_started() {
 	config_get tun_timeout "proxy" "tun_timeout" 30
 	config_get tun_interval "proxy" "tun_interval" 1
 	## routing config
-	local tproxy_fw_mark tproxy_fw_mask tun_fw_mark tun_fw_mask tproxy_rule_pref tun_rule_pref tproxy_route_table tun_route_table cgroup_id cgroup_name dummy_device
+	local tproxy_fw_mark tproxy_fw_mask tun_fw_mark tun_fw_mask tproxy_rule_pref tproxy_rpf_rule_pref tun_rule_pref tproxy_route_table tun_route_table cgroup_id cgroup_name dummy_device
 	config_get tproxy_fw_mark "routing" "tproxy_fw_mark" "0x80"
 	config_get tproxy_fw_mask "routing" "tproxy_fw_mask" "0xFF"
 	config_get tun_fw_mark "routing" "tun_fw_mark" "0x81"
@@ -664,6 +664,7 @@ service_started() {
 	is_valid_mark "$tun_fw_mark" || tun_fw_mark=0x81
 	is_valid_mark "$tun_fw_mask" || tun_fw_mask=0xFF
 	is_uint "$tproxy_rule_pref" || tproxy_rule_pref=1024
+	tproxy_rpf_rule_pref=$(get_tproxy_rpf_rule_pref "$tproxy_rule_pref")
 	is_uint "$tun_rule_pref" || tun_rule_pref=1025
 	is_uint "$tproxy_route_table" || tproxy_route_table=80
 	is_uint "$tun_route_table" || tun_route_table=81
@@ -745,31 +746,43 @@ service_started() {
 			fi
 		fi
 		# ip route and rule
+		local routing_failed=0
 		if [ "$tproxy_enable" = 1 ]; then
 			if [ "$ipv4_proxy" = 1 ]; then
-				ip -4 route add local default dev lo table "$tproxy_route_table"
-				ip -4 rule add pref "$tproxy_rule_pref" fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table "$tproxy_route_table"
+				remove_tproxy_rpf_rules "$tproxy_fw_mark/$tproxy_fw_mask"
+				ip_must -4 route add local default dev lo table "$tproxy_route_table" || routing_failed=1
+				ip_must -4 rule add pref "$tproxy_rpf_rule_pref" iif lo fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table main || routing_failed=1
+				ip_must -4 rule add pref "$tproxy_rule_pref" fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table "$tproxy_route_table" || routing_failed=1
+				if [ "$(sysctl -n net.ipv4.conf.all.src_valid_mark 2>/dev/null || echo 0)" = "1" ] || [ "$(sysctl -n net.ipv4.conf.default.src_valid_mark 2>/dev/null || echo 0)" = "1" ]; then
+					log "Proxy" "net.ipv4.conf.all.src_valid_mark is 1 (e.g. Tailscale); TPROXY reverse-path lookups pinned to main table."
+				fi
 			fi
 			if [ "$ipv6_proxy" = 1 ]; then
-				ip -6 route add local default dev lo table "$tproxy_route_table"
-				ip -6 rule add pref "$tproxy_rule_pref" fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table "$tproxy_route_table"
+				ip_must -6 route add local default dev lo table "$tproxy_route_table" || routing_failed=1
+				ip_must -6 rule add pref "$tproxy_rule_pref" fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table "$tproxy_route_table" || routing_failed=1
 			fi
 		fi
 		if [ "$tun_enable" = 1 ]; then
 			if [ "$ipv4_proxy" = 1 ]; then
-				ip -4 route add unicast default dev "$tun_device" table "$tun_route_table"
-				ip -4 rule add pref "$tun_rule_pref" fwmark "$tun_fw_mark/$tun_fw_mask" table "$tun_route_table"
+				ip_must -4 route add unicast default dev "$tun_device" table "$tun_route_table" || routing_failed=1
+				ip_must -4 rule add pref "$tun_rule_pref" fwmark "$tun_fw_mark/$tun_fw_mask" table "$tun_route_table" || routing_failed=1
 			fi
 			if [ "$ipv6_proxy" = 1 ]; then
-				ip -6 route add unicast default dev "$tun_device" table "$tun_route_table"
-				ip -6 rule add pref "$tun_rule_pref" fwmark "$tun_fw_mark/$tun_fw_mask" table "$tun_route_table"
+				ip_must -6 route add unicast default dev "$tun_device" table "$tun_route_table" || routing_failed=1
+				ip_must -6 rule add pref "$tun_rule_pref" fwmark "$tun_fw_mark/$tun_fw_mask" table "$tun_route_table" || routing_failed=1
 			fi
 			$FIREWALL_INCLUDE_SH
 		fi
 		if [ "$dns_mode" = "fake-ip" ] && [ -n "$fake_ip6_range" ]; then
 			ip link add "$dummy_device" type dummy
 			ip link set dev "$dummy_device" up
-			ip -6 route add "$fake_ip6_range" dev "$dummy_device"
+			ip_must -6 route add "$fake_ip6_range" dev "$dummy_device" || routing_failed=1
+		fi
+		if [ "$routing_failed" = 1 ]; then
+			log "Proxy" "Policy routing setup failed."
+			log "App" "Exit."
+			rollback_failed_start
+			return 1
 		fi
 		# hijack
 		utpl -S "$HIJACK_UT" | nft -f -
@@ -788,6 +801,7 @@ service_started() {
 				printf 'tun_fw_mark=%s\n' "$tun_fw_mark"
 				printf 'tun_fw_mask=%s\n' "$tun_fw_mask"
 				printf 'tproxy_rule_pref=%s\n' "$tproxy_rule_pref"
+				printf 'tproxy_rpf_rule_pref=%s\n' "$tproxy_rpf_rule_pref"
 				printf 'tun_rule_pref=%s\n' "$tun_rule_pref"
 				printf 'tproxy_route_table=%s\n' "$tproxy_route_table"
 				printf 'tun_route_table=%s\n' "$tun_route_table"
@@ -837,7 +851,7 @@ cleanup() {
 	local log_clear_at_stop
 	config_get_bool log_clear_at_stop "log" "clear_at_stop" 0
 	## routing config, overridden by the last successfully installed runtime state
-	local tproxy_enable tun_enable ipv4_proxy ipv6_proxy tproxy_fw_mark tproxy_fw_mask tun_fw_mark tun_fw_mask tproxy_rule_pref tun_rule_pref tproxy_route_table tun_route_table tun_device fake_ip6_range dummy_device
+	local tproxy_enable tun_enable ipv4_proxy ipv6_proxy tproxy_fw_mark tproxy_fw_mask tun_fw_mark tun_fw_mask tproxy_rule_pref tproxy_rpf_rule_pref tun_rule_pref tproxy_route_table tun_route_table tun_device fake_ip6_range dummy_device
 	tproxy_enable=0; tun_enable=0; ipv4_proxy=0; ipv6_proxy=0
 	config_get tproxy_fw_mark "routing" "tproxy_fw_mark" "0x80"
 	config_get tproxy_fw_mask "routing" "tproxy_fw_mask" "0xFF"
@@ -860,6 +874,7 @@ cleanup() {
 				tun_fw_mark) tun_fw_mark="$state_value" ;;
 				tun_fw_mask) tun_fw_mask="$state_value" ;;
 				tproxy_rule_pref) tproxy_rule_pref="$state_value" ;;
+				tproxy_rpf_rule_pref) tproxy_rpf_rule_pref="$state_value" ;;
 				tun_rule_pref) tun_rule_pref="$state_value" ;;
 				tproxy_route_table) tproxy_route_table="$state_value" ;;
 				tun_route_table) tun_route_table="$state_value" ;;
@@ -877,6 +892,7 @@ cleanup() {
 		if [ "$tcp_mode" = "tproxy" ] || [ "$udp_mode" = "tproxy" ]; then tproxy_enable=1; fi
 		if [ "$tcp_mode" = "tun" ] || [ "$udp_mode" = "tun" ]; then tun_enable=1; fi
 	fi
+	is_uint "$tproxy_rpf_rule_pref" || tproxy_rpf_rule_pref=$(get_tproxy_rpf_rule_pref "$tproxy_rule_pref")
 	# clear logs if needed
 	if [  "$log_clear_at_stop" = 1 ]; then
 		echo -n > "$APP_LOG_PATH"
@@ -886,6 +902,7 @@ cleanup() {
 	# delete only the policy rules and routes installed by MihomoX
 	if [ "$tproxy_enable" = 1 ]; then
 		if [ "$ipv4_proxy" = 1 ]; then
+			ip -4 rule del pref "$tproxy_rpf_rule_pref" iif lo fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table main > /dev/null 2>&1 || remove_tproxy_rpf_rules "$tproxy_fw_mark/$tproxy_fw_mask"
 			ip -4 rule del pref "$tproxy_rule_pref" fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table "$tproxy_route_table" > /dev/null 2>&1
 			ip -4 route del local default dev lo table "$tproxy_route_table" > /dev/null 2>&1
 		fi

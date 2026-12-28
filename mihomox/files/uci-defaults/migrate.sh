@@ -339,6 +339,14 @@ if [ -z "$dns_cache_algorithm_setting" ]; then
 	uci set mihomox.mixin.dns_cache_algorithm=arc
 fi
 
+# Bind all inbound addresses when bind_address is unset so subscription
+# bind-address: 127.0.0.1 values cannot override allow_lan; keep custom values.
+[ -z "$(uci -q get mihomox.mixin.bind_address)" ] && uci set mihomox.mixin.bind_address='*'
+
+# Reverse-path lookups run with iif lo when src_valid_mark=1; keep them ahead
+# of the TPROXY lookup rule in the main table without matching local output.
+[ -z "$(uci -q get mihomox.routing.tproxy_rpf_rule_pref)" ] && uci set mihomox.routing.tproxy_rpf_rule_pref=1023
+
 # commit
 uci commit mihomox
 

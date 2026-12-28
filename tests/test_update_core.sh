@@ -193,7 +193,7 @@ grep -q '^state=failed$' "$TEST_DIR/run/core-update.status"
 
 # Exercise the real candidate loops without network access.
 (
-	eval "$(sed -n '/^apply_mirror() {/,/^sha256_file() {/p' "$UPDATE_SCRIPT" | sed '$d')"
+	eval "$(sed -n '/^apply_mirror() {/,/^binary_version() {/p' "$UPDATE_SCRIPT" | sed '$d')"
 	TMP_DIR="$TEST_DIR"
 	LATEST_URL=https://example.test/latest
 	API_URL=https://example.test/api
@@ -201,16 +201,88 @@ grep -q '^state=failed$' "$TEST_DIR/run/core-update.status"
 	curl() {
 		for arg in "$@"; do last_arg="$arg"; done
 		printf '%s\n' "$last_arg" >> "$TEST_DIR/requests"
+		printf '%s\n' "$*" >> "$TEST_DIR/curl-args"
 		return 1
 	}
 	for MIRROR_PREFIX in '' https://mirror.test; do
 		: > "$TEST_DIR/requests"
+		: > "$TEST_DIR/curl-args"
 		resolve_latest_version && exit 1
 		resolve_alpha_asset && exit 1
 		download_url https://example.test/core "$TEST_DIR/download" && exit 1
 		if [ -z "$MIRROR_PREFIX" ]; then expected=4; else expected=8; fi
 		[ "$(wc -l < "$TEST_DIR/requests" | tr -d ' ')" = "$expected" ]
 		[ "$(sort -u "$TEST_DIR/requests" | wc -l | tr -d ' ')" = "$expected" ]
+		grep -q -- '--speed-limit 32768 --speed-time 15' "$TEST_DIR/curl-args"
 	done
+
+	# Checksum resolution must never send requests through MIRROR_PREFIX and
+	# must fall back to the GitHub API asset digest when direct files fail.
+	cat > "$TEST_DIR/jsonfilter-api" <<'EOF'
+#!/bin/sh
+file=""
+expr=""
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		-i) file="$2"; shift 2 ;;
+		-e) expr="$2"; shift 2 ;;
+		*) shift ;;
+	esac
+done
+			[ -s "$file" ] || exit 1
+printf '%s\n' "$expr" | grep -q "name']='mihomo-linux-amd64-v1-test.gz'" || exit 1
+printf 'sha256:%s\n' "$FAKE_DIGEST"
+EOF
+	chmod 0755 "$TEST_DIR/jsonfilter-api"
+	(
+		mkdir -p "$TEST_DIR/jsonfilter-bin"
+		cp "$TEST_DIR/jsonfilter-api" "$TEST_DIR/jsonfilter-bin/jsonfilter"
+		PATH="$TEST_DIR/jsonfilter-bin:$PATH"
+		export PATH
+		FAKE_DIGEST=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+		export FAKE_DIGEST
+		RELEASE_TAG="v9.9.9"
+		ASSET="mihomo-linux-amd64-v1-test.gz"
+		MIRROR_PREFIX="https://mirror.test"
+		curl() {
+			local url=""
+			for last in "$@"; do url="$last"; done
+			printf '%s\n' "$url" >> "$TEST_DIR/sha-requests"
+			if [ "${FAIL_CHECKSUM_FILES:-1}" = "1" ]; then
+				case "$url" in
+					*api.github.com*)
+						while [ "$#" -gt 0 ]; do
+							[ "$1" = "-o" ] && { printf '{"assets":[{"name":"%s","digest":"sha256:%s"}]}\n' "$ASSET" "$FAKE_DIGEST" > "$2"; break; }
+							shift
+						done
+						return 0
+						;;
+				esac
+				return 1
+			fi
+			case "$url" in
+				*/checksums.txt)
+					while [ "$#" -gt 0 ]; do
+						[ "$1" = "-o" ] && { printf '%s  %s\n' "$FAKE_DIGEST" "$ASSET" > "$2"; break; }
+						shift
+					done
+					return 0
+					;;
+			esac
+			return 1
+		}
+		: > "$TEST_DIR/sha-requests"
+		got=$(resolve_expected_sha256) || { echo "API digest fallback failed" >&2; exit 1; }
+		[ "$got" = "$FAKE_DIGEST" ]
+		if grep -q 'mirror.test' "$TEST_DIR/sha-requests"; then
+			echo "checksum lookup must not go through mirror prefix" >&2
+			exit 1
+		fi
+
+		# checksums.txt still works directly.
+		FAIL_CHECKSUM_FILES=0
+		got=$(resolve_expected_sha256) || { echo "direct checksums.txt failed" >&2; exit 1; }
+		[ "$got" = "$FAKE_DIGEST" ]
+	)
 )
 echo "runtime core update tests passed"

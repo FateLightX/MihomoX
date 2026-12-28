@@ -26,6 +26,8 @@ END {
 # Runtime routing cleanup must use saved parameters and avoid flushing shared tables.
 grep -q 'ROUTING_STATE_PATH="$TEMP_DIR/routing.state"' "$INCLUDE_SCRIPT"
 grep -q 'mv -f "$routing_state_tmp" "$ROUTING_STATE_PATH"' "$INIT_SCRIPT"
+grep -q 'ip -4 rule del pref "$tproxy_rpf_rule_pref" iif lo fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table main' "$INIT_SCRIPT"
+grep -q 'remove_tproxy_rpf_rules "$tproxy_fw_mark/$tproxy_fw_mask"' "$INIT_SCRIPT"
 grep -q 'ip -4 rule del pref "$tproxy_rule_pref" fwmark "$tproxy_fw_mark/$tproxy_fw_mask" table "$tproxy_route_table"' "$INIT_SCRIPT"
 grep -q 'ip -6 route del "$fake_ip6_range" dev "$dummy_device"' "$INIT_SCRIPT"
 if grep -q 'route flush table' "$INIT_SCRIPT"; then
@@ -35,8 +37,86 @@ fi
 
 # The core recreates the TUN device on restart/respawn; the hotplug script must
 # restore the default route that the kernel dropped with the old device.
-grep -q 'ip -4 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
-grep -q 'ip -6 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q 'ip_must -4 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
+grep -q 'ip_must -6 route replace unicast default dev "$tun_device" table "$tun_route_table"' "$ROOT_DIR/mihomox/files/hotplug/net"
+
+# Routing scripts must call ip-full directly so a BusyBox upgrade that repoints
+# /sbin/ip cannot break -j, tuntap or "rule pref".
+grep -q 'if \[ -x /usr/libexec/ip-full \]; then' "$INCLUDE_SCRIPT"
+grep -q '/usr/libexec/ip-full "$@"' "$INCLUDE_SCRIPT"
+grep -q 'command ip "$@"' "$INCLUDE_SCRIPT"
+for file in "$INIT_SCRIPT" "$ROOT_DIR/mihomox/files/hotplug/net" "$ROOT_DIR/mihomox/files/scripts/debug.sh"; do
+	if grep -Eq '^[[:space:]]*[^#]*command ip ' "$file"; then
+		echo "$file must not bypass the ip-full wrapper" >&2
+		exit 1
+	fi
+done
+
+# Exercise get_tproxy_rpf_rule_pref and ip/ip_must with mocked device tools.
+(
+	TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/mihomox-ip-wrapper.XXXXXX")
+	trap 'rm -rf "$TEST_TMP"' EXIT HUP INT TERM
+	sed -n '/^ip() {/,/^generate_secret() {/p' "$INCLUDE_SCRIPT" | sed '$d' > "$TEST_TMP/ip-fns"
+	sed -n '/^is_uint() {/,/^}/p' "$INCLUDE_SCRIPT" > "$TEST_TMP/is-uint"
+	. "$TEST_TMP/is-uint"
+	log() { printf '%s\n' "$*" >> "$TEST_TMP/log"; }
+	uci() { printf '%s\n' "${MOCK_STORED_RPF:-}"; }
+	. "$TEST_TMP/ip-fns"
+	[ "$(MOCK_STORED_RPF='' get_tproxy_rpf_rule_pref 1024)" = "1023" ]
+	[ "$(MOCK_STORED_RPF=996 get_tproxy_rpf_rule_pref 1024)" = "996" ]
+	[ "$(MOCK_STORED_RPF=2048 get_tproxy_rpf_rule_pref 1024)" = "1023" ]
+	[ "$(MOCK_STORED_RPF=bad get_tproxy_rpf_rule_pref 1024)" = "1023" ]
+	[ "$(MOCK_STORED_RPF='' get_tproxy_rpf_rule_pref 1)" = "0" ]
+	[ "$(MOCK_STORED_RPF='' get_tproxy_rpf_rule_pref bad)" = "1023" ]
+
+	# /usr/libexec/ip-full is absent on macOS, so ip() must fall back to PATH ip.
+	mkdir -p "$TEST_TMP/bin"
+	cat > "$TEST_TMP/bin/ip" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" >> "$TEST_TMP/ip-calls"
+exit 0
+EOF
+	chmod 0755 "$TEST_TMP/bin/ip"
+	PATH="$TEST_TMP/bin:$PATH" ip -4 rule show
+	grep -q '^-4 rule show$' "$TEST_TMP/ip-calls"
+
+	# ip_must tolerates "File exists" but logs other failures and returns 1.
+	cat > "$TEST_TMP/bin/ip" <<'EOF'
+#!/bin/sh
+echo "Error: File exists." >&2
+exit 2
+EOF
+	PATH="$TEST_TMP/bin:$PATH" ip_must -4 rule add pref 1024 fwmark 0x80 table 80
+	[ ! -s "$TEST_TMP/log" ]
+	cat > "$TEST_TMP/bin/ip" <<'EOF'
+#!/bin/sh
+echo "RTNETLINK answers: Operation not permitted" >&2
+exit 2
+EOF
+	if PATH="$TEST_TMP/bin:$PATH" ip_must -4 rule add pref 1024 fwmark 0x80 table 80; then
+		echo "ip_must unexpectedly succeeded on permission failure" >&2
+		exit 1
+	fi
+	grep -q 'ip -4 rule add pref 1024 fwmark 0x80 table 80 failed: RTNETLINK answers: Operation not permitted' "$TEST_TMP/log"
+
+	# remove_tproxy_rpf_rules removes only matching iif lo lookup main entries.
+	cat > "$TEST_TMP/bin/ip" <<EOF
+#!/bin/sh
+if [ "\$*" = "-4 rule show" ]; then
+	cat <<'OUT'
+1023:	from all fwmark 0x80/0xff iif lo lookup main
+1024:	from all fwmark 0x80/0xff lookup 80
+5210:	from all fwmark 0x80000/0xff0000 iif lo lookup main
+OUT
+	exit 0
+fi
+printf '%s\n' "\$*" >> "$TEST_TMP/ip-del-calls"
+EOF
+	chmod 0755 "$TEST_TMP/bin/ip"
+	PATH="$TEST_TMP/bin:$PATH" remove_tproxy_rpf_rules '0x80/0xff'
+	grep -q -- '^-4 rule del pref 1023 iif lo fwmark 0x80/0xff table main$' "$TEST_TMP/ip-del-calls"
+	[ "$(wc -l < "$TEST_TMP/ip-del-calls" | tr -d ' ')" = "1" ]
+)
 grep -q '/etc/hotplug.d/net/99-mihomox' "$ROOT_DIR/mihomox/Makefile"
 grep -q 'TUN device is recreated, routes restored.' "$ROOT_DIR/mihomox/files/hotplug/net"
 grep -q 'while IFS='\''='\'' read -r state_key state_value; do' "$ROOT_DIR/mihomox/files/hotplug/net"

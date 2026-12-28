@@ -303,6 +303,57 @@ log() {
 	echo "[$(date "+%Y-%m-%d %H:%M:%S")] [$1] $2" >> "$APP_LOG_PATH"
 }
 
+# BusyBox upgrades can repoint /sbin/ip back to BusyBox, whose ip applet lacks
+# -j, tuntap and "rule pref". ip-full is a runtime dependency; call it directly.
+ip() {
+	if [ -x /usr/libexec/ip-full ]; then
+		/usr/libexec/ip-full "$@"
+	else
+		command ip "$@"
+	fi
+}
+
+# Required policy routes fail visibly instead of leaving broken firewall state.
+ip_must() {
+	local err
+	if err=$(ip "$@" 2>&1 >/dev/null); then
+		return 0
+	fi
+	case "$err" in *"File exists"*) return 0 ;; esac
+	log "Routing" "ip $* failed: $(printf '%s' "$err" | head -n 1)"
+	return 1
+}
+
+# Reverse-path source validation uses iif lo when src_valid_mark=1. Keep its
+# main-table lookup ahead of the TPROXY mark rule and before mwan3/Tailscale.
+get_tproxy_rpf_rule_pref() {
+	local stored_pref base_pref
+	base_pref="$1"
+	is_uint "$base_pref" || base_pref=1024
+	stored_pref=$(uci -q get mihomox.routing.tproxy_rpf_rule_pref 2>/dev/null)
+	if is_uint "$stored_pref" && [ "$stored_pref" -lt "$base_pref" ] && [ "$stored_pref" -gt 0 ]; then
+		printf '%s\n' "$stored_pref"
+		return 0
+	fi
+	printf '%s\n' "$((base_pref > 0 ? base_pref - 1 : 0))"
+}
+
+# Remove stale reverse-path rules for this mark (e.g. after changing pref on
+# reload) without touching unrelated iif lo policy rules.
+remove_tproxy_rpf_rules() {
+	local mark_mask line pref
+	mark_mask="$1"
+	ip -4 rule show 2>/dev/null | while IFS= read -r line; do
+		case "$line" in
+			*"fwmark $mark_mask iif lo lookup main"*) ;;
+			*) continue ;;
+		esac
+		pref=${line%%:*}
+		case "$pref" in ''|*[!0-9]*) continue ;; esac
+		ip -4 rule del pref "$pref" iif lo fwmark "$mark_mask" table main >/dev/null 2>&1 || true
+	done
+}
+
 generate_secret() {
 	local secret
 	secret=$(hexdump -v -n 32 -e '1/1 "%02x"' /dev/urandom) || return 1

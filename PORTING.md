@@ -43,6 +43,19 @@ MihomoX 是单 Mihomo 内核的 OpenWrt 透明代理服务：
 防火墙配置由 `hijack.ut` 生成并引用随包安装的 nftables 数据。LuCI 通过
 `luci.mihomox` RPC 读取状态、更新订阅和编辑允许路径内的文件。
 
+策略路由与入站约定：
+
+- 脚本统一通过 `include.sh` 的 `ip()` 调用 `/usr/libexec/ip-full`（不存在时才回退 PATH 的
+  `ip`），不依赖 `/sbin/ip` 指向——BusyBox 升级可能将其切回 BusyBox `ip`，后者不支持 `-j`、
+  `tuntap` 和 `rule pref`。关键路由安装用 `ip_must()` 报错并触发失败回滚。
+- IPv4 TPROXY 除 `tproxy_rule_pref`（默认 `1024`）的 mark 查表规则外，还安装一条前置
+  `iif lo` 查 `main` 规则（默认 `tproxy_rpf_rule_pref=1023`），使 `src_valid_mark=1`（如
+  Tailscale 写入）时的反向源地址校验不命中本地 TPROXY 表而静默丢包。该规则不改全局
+  sysctl、不匹配本机出站重路由（`ip_route_me_harder` 的 `iif` 为 0）；实际值持久化在
+  `routing.state`，停止/清理时按持久化参数移除。
+- `allow_lan=1` 时 `bind-address` 默认覆盖为 `*`（`bind_address` 非空则取用户值），防止订阅
+  自带的 `bind-address: 127.0.0.1` 覆盖局域网监听。`core_only=1` 不做 mixin 覆盖。
+
 默认值以 `mihomox/files/mihomox.conf` 为准。LuCI 默认显示、UCI 默认值和生成后的
 Mihomo YAML 必须保持一致；修改字段时应沿完整链路验证。
 
@@ -80,6 +93,10 @@ LuCI 和 `/etc/init.d/mihomox update_core` 最终都调用
 7. 写入状态并清理临时文件和锁。
 
 自定义 URL 必须是 HTTP(S)，且必须同时提供 64 位 SHA256。
+
+下载镜像（`mirror_prefix`）只作用于二进制/页面候选地址，低于 32 KB/s 持续 15 秒会自动切到
+直连候选。可信 SHA256 只从 GitHub 直连获取（`checksums.txt`、`expanded_assets` 摘要、
+GitHub API `assets[].digest`），**永不经过 `mirror_prefix`**，避免镜像同时替换二进制和摘要。
 
 ## 6. 持久化和迁移
 

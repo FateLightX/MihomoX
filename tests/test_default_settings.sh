@@ -15,6 +15,10 @@ grep -q "option 'env_disable_quic_go_ecn' '1'" "$CONFIG"
 grep -q "option 'unify_delay' '1'" "$CONFIG"
 grep -q "option 'tcp_concurrent' '1'" "$CONFIG"
 grep -q "option 'authentication' '1'" "$CONFIG"
+grep -q "option 'bind_address' '\*'" "$CONFIG"
+grep -q "option 'tproxy_rpf_rule_pref' '1023'" "$CONFIG"
+grep -Fq "uci set mihomox.mixin.bind_address='*'" "$MIGRATE"
+grep -Fq "uci set mihomox.routing.tproxy_rpf_rule_pref=1023" "$MIGRATE"
 grep -q "option 'tun_enabled' '1'" "$CONFIG"
 # Upstream changed the default TUN stack to mips (Alpha 63bd52ec/88dcbf7f).
 grep -q "option 'tun_stack' 'mips'" "$CONFIG"
@@ -246,5 +250,29 @@ for credential_script in "$INIT_DEFAULTS" "$MIGRATE" "$INIT_SCRIPT"; do
 	grep -q 'ensure_credentials' "$credential_script"
 done
 grep -q 'ensure_windows_ncsi_fake_ip_filters' "$MIGRATE"
+
+# bind_address and tproxy_rpf_rule_pref default only when missing (preserve custom values).
+(
+	bind_address_setting=
+	rpf_pref_setting=
+	uci() {
+		case "$*" in
+			'-q get mihomox.mixin.bind_address') printf '%s\n' "$bind_address_setting" ;;
+			"set mihomox.mixin.bind_address=*") bind_address_setting='*' ;;
+			'-q get mihomox.routing.tproxy_rpf_rule_pref') printf '%s\n' "$rpf_pref_setting" ;;
+			'set mihomox.routing.tproxy_rpf_rule_pref=1023') rpf_pref_setting=1023 ;;
+			*) return 1 ;;
+		esac
+	}
+	mig_block=$(sed -n '/^# Bind all inbound addresses when bind_address is unset/,/^# commit$/p' "$MIGRATE" | sed '$d')
+	eval "$mig_block" || true
+	[ "$bind_address_setting" = '*' ]
+	[ "$rpf_pref_setting" = 1023 ]
+	bind_address_setting=192.168.1.1
+	rpf_pref_setting=996
+	eval "$mig_block" || true
+	[ "$bind_address_setting" = 192.168.1.1 ]
+	[ "$rpf_pref_setting" = 996 ]
+)
 
 echo "default settings tests passed"

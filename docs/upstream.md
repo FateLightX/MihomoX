@@ -9,28 +9,122 @@ MihomoX 不直接合并参考仓库，也不把参考源码复制进本仓库。
 
 | 参考源 | 本地目录 | 定位 | 当前审计版本 |
 | --- | --- | --- | --- |
-| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `148bb6b3c8cc473abf6fc7a5b42070ea4e6e9330` |
-| [Starfie1d1272/zashboard](https://github.com/Starfie1d1272/zashboard) | 不保留克隆 | 面板资产权威源（原 Zephyruso/zashboard 的维护延续） | `v3.31.0` |
+| [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) | 按需使用系统临时目录 | 配置、API、内核资产权威源 | Alpha `1014944feda7d78a1fb37bac6ace5e79a443cfb2` |
+| [Starfie1d1272/zashboard](https://github.com/Starfie1d1272/zashboard) | 不保留克隆 | 面板资产权威源（原 Zephyruso/zashboard 的维护延续） | `v3.31.1` |
 | [OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | `../OpenWrt-nikki` | 主要功能基础 | `2f47af5` |
+| [openwrt-clashoo](https://github.com/kenzok8/openwrt-clashoo) | `../openwrt-clashoo` | 防火墙、TUN、下载与 LuCI 修复参考（非默认移植边界） | `3876a82` |
 
 ## 同步流程
 
-2026-11-22 复核 Alpha `100ff73a`。当时新装默认继承配置文件中的 hosts、直连 DNS
-策略和 Fake-IP 过滤设置；后续直连 DNS 策略与 Fake-IP 映射已改为显式 0/1 默认值。
-配置文件与自定义混入均未指定过滤列表或模式时，才使用本地名单。GeoData 默认加载器为
-`memconservative`。升级保留已有 ECN 选择，认证迁移覆盖具名和匿名账户，凭据生成失败时
-停止启动。
+当前长期约定（后续审计不得回退）：新安装 `geodata_loader=standard`、`api_secret` 与认证
+密码默认 `2333`、Fake-IP 默认过滤列表仅在配置和自定义混入均未指定时启用，直连 DNS 策略
+与 Fake-IP 映射使用显式 `0`/`1` 默认值。升级保留已有 UCI 选择，认证迁移覆盖具名和匿名
+账户，凭据生成失败时停止启动。
 
 同步前必须确认参考仓库工作区干净：
 
 ```sh
-git -C ../OpenWrt-nikki status --short --branch
-git -C ../OpenWrt-nikki fetch --prune origin
-git -C ../OpenWrt-nikki merge --ff-only origin/main
+for repo in ../OpenWrt-nikki ../openwrt-clashoo; do
+	git -C "$repo" status --short --branch
+	git -C "$repo" fetch --prune origin
+	git -C "$repo" merge --ff-only origin/main
+done
+git ls-remote https://github.com/MetaCubeX/mihomo.git refs/heads/Alpha
 ```
 
 同步后检查 `旧版本..新版本` 的提交、文件和实际行为。只有符合
 [移植边界](../PORTING.md#2-参考来源) 的变化才进入 MihomoX；禁止整目录覆盖。
+
+## 2026-12-28：上游同步与 TPROXY/BusyBox/内核更新修复移植
+
+- MihomoX 本地 `main` 与 `origin/main` 均为 `291f710d`（未推送改动）；远端 tag
+  `v2026.12.22` 指向发布提交 `b5d83f87`（CI 重打 tag，本地 tag 未改动）。
+- OpenWrt-nikki 主分支仍为 `2f47af5`（v1.27.0），无新增提交。
+- openwrt-clashoo 本地已在同步前快进至 `3876a82`，本轮补审
+  `f88bdea..3876a82` 全部 51 个提交（47 个非 merge 与 4 个 merge）。
+- 官方 Alpha 由 `148bb6b3` 前进至 `1014944f`（32 个提交），路由器本机内核已自行更新到
+  `alpha-1014944`（Linux `linux-amd64-v2`）。
+- Zashboard 最新发布为 `v3.31.1`，`dist.zip` 9,588,893 字节，SHA256
+  `b31c29bea1644295944c58c330a44895058eef9d42e92c19b5f8f01120abcc49`；
+  `fetch_zashboard.sh` 默认跟随 `releases/latest`，自动解析并校验通过，无需改 URL。
+
+移植与落地：
+
+- `5c3e142`（Clashoo #101）+ Nikki issue #903（`src_valid_mark` 静默丢包）：
+  当 Tailscale 等软件把 `net.ipv4.conf.all.src_valid_mark` 置为 `1` 时，IPv4 源地址反查携带
+  TPROXY fwmark 命中本地路由表导致 `RTN_LOCAL` 丢包（仅 `in_martian_src` 增长）。
+  对照 Linux v6.12 源码确认：`__fib_validate_source` 中反查使用 `flowi4_iif = LOOPBACK_IFINDEX`
+  （命中 `iif lo`），而 nftables `type route` output 重路由调用的 `ip_route_me_harder` 使用
+  `flowi4_iif = 0`（不命中 `iif lo`）。因此新增 IPv4 专用规则
+  `ip -4 rule add pref <tproxy_rpf_rule_pref> iif lo fwmark <mark>/<mask> table main`
+  （默认优先级 `1023`，位于主规则 `tproxy_rule_pref=1024` 之前；若用户把主规则调到 1023 以下，
+  自动取 `主规则优先级 - 1`，也可通过 `mihomox.routing.tproxy_rpf_rule_pref` 指定正值）。
+  该规则只作用于反向路径校验，不改变本机出站 TPROXY 重路由，也不修改全局 sysctl；
+  `src_valid_mark=1` 时在 app.log 给出明确提示。实际生效优先级写入 `routing.state`，
+  `cleanup()` 按持久化参数删除，自定义 mark/pref 不会在升级或重载后残留。IPv6 不改动。
+- `700a2a9`（订阅自带 `bind-address` 覆盖）：`mixin.uc` 原先生成的空 `bind-address`
+  会被 `trim_all` 删除，导致订阅中的 `bind-address: 127.0.0.1` 在 `allow_lan=1` 时依然生效。
+  现在 `mihomox.conf`、LuCI `bind_address` 默认值与 `mixin.uc` 未设置时的回退统一为 `*`，
+  `migrate.sh` 仅在值为空时写入 `*`（保留自定义绑定地址）；`core_only=1` 仍跳过 mixin 合并。
+- `3876a82`（BusyBox 升级顶掉 `/sbin/ip`）：BusyBox `ip` 不支持 `-j`、`tuntap` 子命令，
+  其 `ip rule` 只识别 `preference/priority/order` 而不识别脚本使用的 `pref`。
+  `include.sh` 新增 `ip()` 包装：存在 `/usr/libexec/ip-full` 时直接调用本体，否则回退 PATH 的
+  `command ip`。`mihomox.init`、`hotplug/net` 与 `debug.sh` 均引用 `include.sh` 自动生效
+  （`ip-full` 已是包硬依赖）。新增 `ip_must()`：忽略 `File exists` 重复项，其余策略路由/规则
+  失败写入 `app.log`，并在 `mihomox.init` 中触发失败回滚而不是带着残缺路由启动；`hotplug/net`
+  路由恢复失败时记录明确错误。
+- `3876a82` / `5fcaada` / `032ef59` 的内核下载超时与镜像容错（部分移植）：
+  `download_url` 增加 `--speed-limit 32768 --speed-time 15`，镜像下载 15 秒低于 32 KB/s
+  时快速失败并自动切到候选直连地址，重试次数调为 1 避免在坏源上无谓重试。
+  **安全边界保留**：`resolve_expected_sha256` 仍然只直连 GitHub，不经过 `mirror_prefix`，
+  避免恶意镜像同时替换二进制和期望哈希；在原有直连 `checksums.txt` 和 `expanded_assets`
+  页面解析之上，新增直连 `https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/<tag>`
+  的 `assets[].digest`（经 `jsonfilter` 按资产名精确提取并校验 64 位十六进制）作为第三重兜底，
+  三个来源都带低速超时。未移植 Clashoo 硬编码 `ghfast.top`/`cdn.gh-proxy.org` 等公共镜像列表。
+- GeoData 固定资源刷新到当前发布分支提交，Makefile URL 与 SHA256 同步更新并通过
+  `fetch_geodata.sh` 校验：
+  - MetaCubeX/meta-rules-dat `5c441ce8182db57b8b7ae07faf36e5a95505a419`
+    （`geosite.dat` SHA256 `a483b587fb5662dbe383b0c96af7284e43992bc6d2aefff322e4005993bb51bc`、
+    `geoip.dat` SHA256 `ee2eef2e340ee28729eb2a81929e20fc4662a98151f893f1a04bf4b275606ffc`）；
+  - Loyalsoldier/geoip `59a496cc9dccc27246a0642106218d0defd6a7fe`
+    （`Country.mmdb` SHA256 `fded1433834a974a398e7c8f2841246df152badbbb69264e4c14b24b98a63a66`）；
+  - xishang0128/geoip `e29759deb58a7a710b5fd6f7f1be9e321fb82719`
+    （`GeoLite2-ASN.mmdb` SHA256 `397f7c0549849a70463779c0710aa17c098ab705d98d0231f97e4cf4127a88c8`）。
+
+审计后无需移植：
+
+- Clashoo：`e2ac865`（`flock -w` 兼容，本项目用 `mkdir` 原子目录锁）、`890d2e5`（健康检查 DNS
+  端口，本项目无对应 health 状态机）、`fe26e45`/`85a2ec5`/`8f8e78b`（组件更新异步与角标）、
+  `7edbd43`（回环免认证：本项目脚本不走本机代理端口，未改变默认认证行为；需要时可自行在
+  Skip Auth Prefixes 配置 `127.0.0.1/32`/`::1/128`）、`ba1daa0` 与 fast-path/防泄漏/VoWiFi/853/
+  单文件 `compile_mihomo.uc` 重构及 sing-box 双核清理（`3f1d228`/`52c1705`/`57c662f`/`6b0ae46`/
+  `c78a88f`/`ae1718b`/`53e2ce9`/`8876c1e`/`219649a`/`66fe972` 等，绑定 Clashoo 自有 DNS 与转发链，
+  不照搬；`firewall_include.sh` 未改动）、面板切换/自动登录/多面板与概览 UI 重构、规则文件
+  `.srs` 刷新、stable v1.19.36 bump、CI/版本号/i18n/脚本目录整理与 `test/concord-core` 分支。
+- 官方 Alpha `148bb6b3..1014944f`：
+  - `4cd419e2`/`3324a289`/`60d43709` 等新增 Naive 出站、UoT 与 `naive` 入站 listener：属于订阅
+    `proxies` 或自定义 `listeners` 字段，`config/config.go` 的全局/DNS/TUN 顶层配置未变，不新增
+    静态 LuCI 表单。
+  - `6a1b869e`（Linux 双栈 socket 上 `UID`/`PROCESS-NAME` 规则漏匹配 IPv4 修复）、
+    `a7491bf1`/`95492550`（HTTP/2、HTTP/3 写完立即关闭造成的数据丢失）、`500a0d72`
+    （弱类型字符串解码浮点数不再输出科学计数法）、`90a5d27b`（legacy ss 链接带 padding base64
+    解码）、`525d060a`/`d46a8e8b`（范围解析溢出校验）、`943c31fa`（masque 重连 goroutine 泄漏）
+    及其余 HTTP/Naive 生命周期修复均随新内核生效；`sing-tun`/`mipstack` 版本未变。
+
+验证：
+
+- `./tests/run.sh` 全部通过，`git diff --check` 干净。新增行为测试覆盖 RPF 优先级计算与
+  `ip`/`ip_must` 容错、`bind_address` LuCI/UCI 默认值一致、下载低速超时参数、SHA256 解析不经过
+  镜像前缀及 GitHub API digest 兜底。
+- 官方 `mihomo-darwin-amd64-v1-alpha-1014944.gz`（SHA256
+  `f862a935412eabaf7bfbfdfe8e7e0c94f6ea66b9b31764794b179139450b94fc` 与上游发布页一致）配合
+  刷新后的 GeoData、`geodata-loader=standard`、`geosite-matcher=mph`、TUN `mips`、IPv4 Fake-IP
+  与 HTTP/TLS/QUIC sniffer 跑 `mihomo -t` 通过（GEOSITE `cn` 108,674 条规则）。
+- 在路由器 `10.0.0.1` 上用真实 OpenWrt `jsonfilter` 对 GitHub API 资产 JSON 提取 `digest` 精确匹配
+  期望值；用 `/usr/libexec/ip-full` 实测添加、查询、删除 `iif lo fwmark ... table main` 规则成功且
+  无残留；修改后的 `mixin.uc` 在路由器真实 OpenWrt `ucode` 下只读运行通过并输出
+  `"bind-address": "*"`，新增 `include.sh` 函数在 BusyBox `ash` 下断言全部正确（测试后已清理
+  全部临时规则与 `/tmp` 文件）。未改动路由器运行配置，未进行 OpenWrt SDK 交叉编译。
 
 ## 2026-12-18 上游同步与 Alpha 兼容复核
 

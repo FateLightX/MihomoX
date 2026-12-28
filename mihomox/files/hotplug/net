@@ -42,11 +42,16 @@ is_uint "$tun_interval" && [ "$tun_interval" -gt 0 ] || tun_interval=1
 (
 	while [ "$tun_timeout" -gt 0 ]; do
 		if ip -j link show dev "$tun_device" 2>/dev/null | jsonfilter -q -e "@[@['flags'][@='UP']]" > /dev/null 2>&1; then
+			route_restore_failed=0
 			if [ "$ipv4_proxy" = 1 ]; then
-				ip -4 route replace unicast default dev "$tun_device" table "$tun_route_table"
+				ip_must -4 route replace unicast default dev "$tun_device" table "$tun_route_table" || route_restore_failed=1
 			fi
 			if [ "$ipv6_proxy" = 1 ]; then
-				ip -6 route replace unicast default dev "$tun_device" table "$tun_route_table"
+				ip_must -6 route replace unicast default dev "$tun_device" table "$tun_route_table" || route_restore_failed=1
+			fi
+			if [ "$route_restore_failed" = 1 ]; then
+				log "Proxy" "TUN device is up, but routes failed to restore."
+				exit 1
 			fi
 			log "Proxy" "TUN device is recreated, routes restored."
 			exit 0

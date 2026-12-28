@@ -396,6 +396,7 @@ return view.extend({
 
         o = s.taboption('inbound', form.Value, 'bind_address', _('Bind Address'));
         o.optional = true;
+        o.default = '*';
         o.placeholder = '*';
         o.description = _('Only applies when Allow Lan is enabled; use * for all addresses.');
         o.depends('allow_lan', '1');

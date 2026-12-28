@@ -13,6 +13,7 @@ Mihomo 内核。
   `mihomo-alpha` 软件包
 - 编译时下载官方最新 Mihomo Alpha 二进制，验证 SHA256 和 ELF 架构后直接打包
 - 运行时内核更新包含可信 SHA256、原子替换及失败回滚
+- TPROXY 策略路由兼容 `src_valid_mark=1`（如与 Tailscale 共存），策略路由固定使用 `ip-full`
 - 编译时打包 GeoSite、GeoIP、ASN 数据和 Zashboard
 - 首次安装时可导入现有 Nikki 配置，但不会修改或启用 Nikki
 - API Secret 与本地代理认证密码的出厂默认值均为 `2333`，LuCI 使用掩码输入框，可修改；升级保留已有值
@@ -89,6 +90,17 @@ LuCI 页面位于 `服务 → MihomoX`：
 
 自定义内核地址必须同时填写 64 位 SHA256。运行时更新不会通过 `opkg` 或 `apk` 安装、
 删除或升级软件包；服务重启失败或更新进程被信号中断时会返回失败并记录对应状态。
+
+若配置了 `GitHub Mirror Prefix`，下载二进制时镜像低于 32 KB/s 持续 15 秒会自动切换直连；
+可信 SHA256 始终从 GitHub 直连获取，不信任镜像提供的校验值。
+
+局域网代理默认开启（`allow_lan=1`），混入中的 `Bind Address` 默认为 `*`。即使订阅自带
+`bind-address: 127.0.0.1`，也不会把局域网监听覆盖为本机回环；自定义绑定地址会保留。
+
+开启 TPROXY 且系统中有软件（例如默认开启 `NetfilterMode` 的 Tailscale）把
+`net.ipv4.conf.all.src_valid_mark` 设为 `1` 时，MihomoX 会自动安装前置的 IPv4 反向路径查表
+规则避免局域网流量被内核静默丢弃，并在 `app.log` 中记录提示；不需要手动关闭 Tailscale
+或修改全局 sysctl。
 
 订阅只有在下载内容通过 YAML 校验并成功替换文件后，才会更新配额、更新时间和成功状态；
 下载、校验或替换失败时保留上一份订阅文件及元数据。

@@ -58,15 +58,17 @@ MihomoX 是运行在 OpenWrt 上的 Mihomo 透明代理 LuCI 服务：
 防火墙规则由 `mihomox/files/ucode/hijack.ut` 生成。默认值以
 `mihomox/files/mihomox.conf` 为准，不得只改 LuCI 页面默认值。
 
-### 当前上游接续基线（2026-11-05）
+### 当前上游接续基线（2026-12-28）
 
 以下只是已验证检查点，开始新一轮适配前必须重新查询，不得假定仍是最新：
 
 | 项目 | 已验证版本 | 本地处理 |
 | --- | --- | --- |
-| Mihomo Alpha | `69c16319b12d10ec1ed05eefca3a482357f5ffbb` | `fetch_mihomo.sh` 构建时动态解析最新 Alpha；配置/API 审计以官方源码为准 |
-| Zashboard | `Starfie1d1272/zashboard` `v3.31.0`，`dist.zip` SHA256 `f5f1c4556bf8173ab5cc9618eedee76167cdaadd659dbbb90b45d6fb4928eaea` | 默认跟随 `Starfie1d1272/zashboard` 的 `releases/latest/download/dist.zip`，构建时解析并校验发布资产 SHA256 |
-| 包版本 | `2026.10.31`，两个包 release 均为 1 | 发布日期变化时由 release workflow 自动写回；同日再发布时 release 加一 |
+| Mihomo Alpha | `1014944feda7d78a1fb37bac6ace5e79a443cfb2` | `fetch_mihomo.sh` 构建时动态解析最新 Alpha；配置/API 审计以官方源码为准 |
+| Zashboard | `Starfie1d1272/zashboard` `v3.31.1`，`dist.zip` SHA256 `b31c29bea1644295944c58c330a44895058eef9d42e92c19b5f8f01120abcc49` | 默认跟随 `Starfie1d1272/zashboard` 的 `releases/latest/download/dist.zip`，构建时解析并校验发布资产 SHA256 |
+| OpenWrt-nikki | `2f47af5`（v1.27.0） | 主要功能基础，审计 UCI/procd/nft/订阅/LuCI 变更 |
+| openwrt-clashoo | `3876a82` | 补充审计参考，只挑符合本项目边界的防火墙、路由与下载修复 |
+| 包版本 | `2026.12.22`，两个包 release 均为 1 | 发布日期变化时由 release workflow 自动写回；同日再发布时 revision 加一 |
 
 重新查询：
 
@@ -84,9 +86,10 @@ Mihomo 兼容审计优先读取官方源码：
 - Zashboard 实际使用的 API 再与 `luci-app-mihomox/htdocs/luci-static/resources/tools/mihomox.js`
   对照，不能只看字段名称。
 
-本轮已适配：
+已适配与长期保持项：
 
-- 顶层 `geodata-loader` 默认值改为 `memconservative`。
+- 顶层 `geodata_loader` 出厂默认值固定为 `standard`（`mihomox.conf`、`migrate.sh`、LuCI
+  一致；不要按核心默认改回 `memconservative`）。
 - 最终 profile 检查 API TLS 监听、证书、私钥和 ECH 配置组合。
 - 检查 `external-ui` 安全路径和 `external-ui-name` 本地相对路径语义。
 - 检查 DNS `respect-rules`、`proxy-server-nameserver-policy` 对
@@ -142,9 +145,9 @@ Mihomo 兼容审计优先读取官方源码：
 - 回归测试：`tests/test_luci_validators.js`、`tests/test_luci_mixin.js`、
   `tests/test_backend_regressions.sh`、`tests/test_default_settings.sh`。
 
-有意未增加 `external-controller-routing-mark` 和 `dns.listen-routing-mark`：它们是可选功能，
-不是现有配置或 Zashboard 的兼容性前提。需要暴露时，应同时修改 UCI、`mixin.uc`、LuCI、
-翻译和测试，不要仅向 YAML 临时注入。
+`dns.listen-routing-mark` 已作为 `dns_listen_routing_mark` 暴露并直接映射；
+`external-controller-routing-mark` 仍未暴露。后续新增或移除 UCI/LuCI 字段时，必须同时修改
+`mihomox.conf`、`migrate.sh`（补缺）、`mixin.uc`、LuCI、四份 PO/POT 与测试。
 
 Alpha `fbb6742` / `5019cc09` 审计后有意未实现的项，不要为它们添加 UCI/LuCI 字段：
 

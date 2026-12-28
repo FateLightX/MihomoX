@@ -57,7 +57,8 @@ config['external-controller-cors'] = {
 };
 
 config['allow-lan'] = uci_bool(uci.get('mihomox', 'mixin', 'allow_lan'));
-config['bind-address'] = uci.get('mihomox', 'mixin', 'bind_address');
+const bind_address = uci.get('mihomox', 'mixin', 'bind_address');
+config['bind-address'] = (bind_address != null && bind_address != '') ? bind_address : '*';
 config['lan-allowed-ips'] = uci_array(uci.get('mihomox', 'mixin', 'lan_allowed_ips'));
 config['lan-disallowed-ips'] = uci_array(uci.get('mihomox', 'mixin', 'lan_disallowed_ips'));
 config['port'] = uci_int(uci.get('mihomox', 'mixin', 'http_port'));
